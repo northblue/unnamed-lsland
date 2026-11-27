@@ -242,7 +242,8 @@ export default function IslandGame() {
         <button type="button" onClick={() => gameRef.current?.cameraCommand('side')}>{text.side}</button>
         <button type="button" onClick={() => gameRef.current?.cameraCommand('reset')}>{text.resetView}</button>
         <button type="button" disabled={status !== 'ready'} onClick={() => gameRef.current?.cameraCommand('surf')}>{text.surfing.station}</button>
-        {['lighthouse', 'court', 'garden'].map(place => <button type="button" key={place} disabled={status !== 'ready'} onClick={() => gameRef.current?.cameraCommand(place)}>{text.landmarks[place]}</button>)}
+        <button type="button" disabled={status !== 'ready'} onClick={() => gameRef.current?.cameraCommand('dive')}>{text.diving.station}</button>
+        {['lighthouse', 'court', 'garden', 'parrot'].map(place => <button type="button" key={place} disabled={status !== 'ready'} onClick={() => gameRef.current?.cameraCommand(place)}>{text.landmarks[place]}</button>)}
       </div>
       <div className="camera-buttons">
         {[['left', '↶'], ['right', '↷'], ['in', '+'], ['out', '−']].map(([action, label]) =>
@@ -272,7 +273,15 @@ export default function IslandGame() {
       {hud.built ? <span>{text.built}</span> : hud.collected && <span key={hud.feedbackSequence}>{text.collected[hud.collected]}</span>}
     </div>
     {status === 'ready' && <button className="recover-player" type="button" title={text.recoverHelp} disabled={!!manager || openingManager} onClick={() => gameRef.current?.recoverPlayer()}>{text.recoverPlayer}</button>}
-    {status === 'ready' && (hud.surfing?.active || hud.surfing?.nearby) && <section className="basketball-card surf-card" aria-label={text.surfing.title}>
+    {status === 'ready' && (hud.diving?.active || hud.diving?.nearby) && <section className="basketball-card dive-card" aria-label={text.diving.title}>
+      <strong>{text.diving.title}</strong>{hud.diving.active && <span>{text.diving.depth.replace('{depth}', hud.diving.depth.toFixed(1))}</span>}
+      <p>{hud.diving.active ? (hud.diving.auto ? text.diving.autoHelp : text.diving.freeHelp) : text.diving.hint}</p>
+      <div><button type="button" disabled={hud.buildingMode || hud.surfing?.active || ['waiting','caught'].includes(hud.fishing?.phase)} onClick={() => gameRef.current?.toggleDiving()}>{hud.diving.active ? text.diving.finish : text.diving.start}</button>
+      {hud.diving.active && <button type="button" aria-pressed={hud.diving.follow} onClick={() => gameRef.current?.toggleDiveCamera()}>{hud.diving.follow ? text.surfing.overview : text.surfing.follow}</button>}</div>
+      {hud.diving.active && <div className="dive-controls"><button type="button" onClick={() => gameRef.current?.changeDiveDepth(-.25)}>{text.diving.up}</button><button type="button" onClick={() => gameRef.current?.changeDiveDepth(.25)}>{text.diving.down}</button><button type="button" onClick={() => gameRef.current?.toggleDiveAuto()}>{hud.diving.auto ? text.diving.free : text.diving.auto}</button></div>}
+      {hud.diving.active && hud.diving.follow && <div className="dive-controls"><button type="button" aria-label={text.cameraActions.left} onClick={() => gameRef.current?.cameraCommand('left')}>↶</button><button type="button" onClick={() => gameRef.current?.cameraCommand('surf-front')}>{text.surfing.front}</button><button type="button" aria-label={text.cameraActions.right} onClick={() => gameRef.current?.cameraCommand('right')}>↷</button></div>}
+    </section>}
+    {status === 'ready' && !hud.diving?.active && (hud.surfing?.active || hud.surfing?.nearby) && <section className="basketball-card surf-card" aria-label={text.surfing.title}>
       <strong>{text.surfing.title}</strong><span>{text.surfing.laps.replace('{laps}', hud.surfing.laps)}</span>
       <p>{hud.surfing.active ? text.surfing.help : text.surfing.hint}</p>
       <div><button type="button" disabled={hud.buildingMode || ['waiting', 'caught'].includes(hud.fishing?.phase)} onClick={() => gameRef.current?.toggleSurfing()}>{hud.surfing.active ? text.surfing.finish : text.surfing.start}</button>{hud.surfing.active && <><button type="button" aria-pressed={hud.surfing.follow} onClick={() => !hud.surfing.follow && gameRef.current?.toggleSurfCamera()}>{text.surfing.follow}</button><button type="button" aria-pressed={!hud.surfing.follow} onClick={() => hud.surfing.follow && gameRef.current?.toggleSurfCamera()}>{text.surfing.overview}</button></>}</div>

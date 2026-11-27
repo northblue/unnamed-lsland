@@ -78,6 +78,7 @@ export function createConstellationView(scene) {
     }
   }
   return {
+    setVisible(value){root.visible=value;},
     setLanguage(value){const next=value==='en'?'en':'zh';if(next!==language){language=next;lastKey='';}},
     update(time,night,aspect,height,moon,pixelRatio=1){
       const key=`${aspect.toFixed(3)}:${Math.round(height)}:${language}`;

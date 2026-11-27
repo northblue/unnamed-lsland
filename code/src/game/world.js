@@ -1,8 +1,9 @@
 export const ISLAND = { x: 20, z: 15.5 };
-export const OCEAN_RADIUS = 43;
+export const OCEAN_RADIUS = 50;
 export const LIGHTHOUSE = { x: -22.3, z: 3.5, radius: 4.5 };
 export const GARDEN = { x: 10, z: 17, rx: 8.8, rz: 8.8 };
 export const COURT = { x: 10.5, z: 19.2, halfX: 4, halfZ: 3.8, y: 1.02, hoopZ: 14.7 };
+export const PARROT_PERCH = { x: -15.25, z: 0, height: 1.05 };
 export const SUNFLOWER = { x: 4.5, z: 19, radius: 0.45 };
 // These fixtures lie beyond the original building coast, preserving old saves.
 export const LANDMARK_OBSTACLES = [

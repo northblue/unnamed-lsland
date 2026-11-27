@@ -23,3 +23,30 @@ test('fishing grip follows the posed hand through player movement and rotation',
   model.root.position.x+=2;assert.ok(Math.abs(model.gripPosition().x-grip.x-2)<0.000001);
   model.dispose();
 });
+
+test('diver looks along travel, fins follow ankle joints and boots return to their land pose',()=>{
+  const model=createExplorerModel();model.update(0,{diving:true,reduceMotion:true});model.root.updateMatrixWorld(true);
+  const head=model.root.getObjectByName('explorer-head'),ankle=model.root.getObjectByName('left-ankle'),fin=model.root.getObjectByName('left-fin');
+  const look=new THREE.Vector3(0,0,-1).transformDirection(head.matrixWorld),finDirection=new THREE.Vector3(0,0,-1).transformDirection(fin.matrixWorld);
+  assert.ok(look.z<-.8,'face should look ahead rather than straight at the seabed');
+  assert.ok(finDirection.z>.8,'fin should trail behind the foot rather than hang down');
+  assert.equal(fin.parent,ankle);assert.equal(model.root.getObjectByName('diver-mask').parent,head);
+  const before=new THREE.Vector3(0,0,-.4).applyMatrix4(fin.matrixWorld);ankle.rotation.x+=.1;model.root.updateMatrixWorld(true);
+  const tip=new THREE.Vector3(0,0,-.4).applyMatrix4(fin.matrixWorld);assert.ok(tip.distanceTo(before)>.02);
+  model.update(1);assert.equal(ankle.rotation.x,0);assert.equal(head.rotation.x,0);assert.equal(fin.visible,false);assert.equal(model.root.getObjectByName('diver-mask').visible,false);model.dispose();
+});
+
+test('flutter kicks alternate smoothly, relax during hovering and freeze with the dive clock',()=>{
+  const model=createExplorerModel(),left=model.root.getObjectByName('left-leg'),right=model.root.getObjectByName('right-leg');
+  model.update(0,{diving:true,moving:true});let maxMoving=0,maxHover=0,previous=left.rotation.x;
+  for(let i=1;i<=360;i++) {
+    model.update(i/60,{diving:true,moving:true});maxMoving=Math.max(maxMoving,Math.abs(left.rotation.x-right.rotation.x));
+    assert.ok(Math.abs(left.rotation.x-previous)<.04);previous=left.rotation.x;
+    assert.ok(Math.abs((left.rotation.x+right.rotation.x)/2-.04)<1e-8);
+  }
+  for(let i=361;i<=600;i++)model.update(i/60,{diving:true});
+  for(let i=601;i<=960;i++){model.update(i/60,{diving:true});maxHover=Math.max(maxHover,Math.abs(left.rotation.x-right.rotation.x));}
+  assert.ok(maxMoving>maxHover*3);const frozen=model.root.getObjectByName('left-ankle').rotation.x;
+  model.update(16,{diving:true});assert.equal(model.root.getObjectByName('left-ankle').rotation.x,frozen);
+  model.update(17,{diving:true,reduceMotion:true});const reduced=left.rotation.x;model.update(18,{diving:true,reduceMotion:true});assert.equal(left.rotation.x,reduced);model.dispose();
+});

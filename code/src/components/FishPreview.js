@@ -6,13 +6,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadFishCollection } from '../game/fishModel';
 import { loadBirdModels } from '../game/birdModel';
 import { loadMarineModels } from '../game/marineModels';
+import { createParrotModel } from '../game/parrotModel';
 import { createStingrayModel } from '../game/stingrayModel';
 import { createSealModel } from '../game/sealModel';
 import { createShellModel, createCrabModel } from '../game/coastalLife';
 import { createExplorerModel } from '../game/explorerModel';
 import { messages } from '../game/messages';
 
-const animals = ['coral', 'blue', 'gold', 'silver', 'bird', 'seagull', 'whale', 'dolphin', 'seal', 'stingray', 'shell', 'crab', 'explorer'];
+const animals = ['coral', 'blue', 'gold', 'silver', 'bird', 'seagull', 'whale', 'dolphin', 'seal', 'stingray', 'shell', 'crab', 'explorer', 'parrot'];
 export default function FishPreview() {
   const container = useRef(null), viewRef = useRef(null);
   const [language, setLanguage] = useState('zh');
@@ -49,7 +50,7 @@ export default function FishPreview() {
     }
     let disposed = false;
     const templates = [], models = {};
-    const state = { selected: 'coral', modern: true, resting: false, walking:false, models, original }; viewRef.current = state;
+    const state = { selected: 'coral', modern: true, resting: false, walking:false, models, original, camera, controls, fit:1 }; viewRef.current = state;
     async function load(loader, kinds, create) {
       try {
         const template = await loader();
@@ -66,6 +67,7 @@ export default function FishPreview() {
             if (kind === 'seal') model.root.scale.setScalar(0.65);
             if (kind === 'shell') model.root.scale.setScalar(1.8);
             if (kind === 'crab') model.root.scale.setScalar(1.25);
+            if (kind === 'parrot') {model.root.scale.setScalar(1.25);model.root.rotation.y=-2.1;model.root.position.y=.18;}
             if (kind === 'explorer') { model.root.scale.setScalar(0.8); model.root.position.y=-0.45; }
             models[kind] = model; model.root.visible = false; scene.add(model.root); }
         }
@@ -88,12 +90,13 @@ export default function FishPreview() {
       return {create:kind=>({root:models[kind].root,update:(time,options)=>models[kind].update?.(time,options.reduceMotion)}),dispose:()=>Object.values(models).forEach(model=>model.dispose())};
     }, ['shell','crab'], (template,kind)=>template.create(kind));
     load(async () => {const model=createExplorerModel();return {create:()=>model,dispose:()=>model.dispose()};}, ['explorer'],template=>template.create());
+    load(async()=>{const model=createParrotModel();return {create:()=>model,dispose:()=>model.dispose()};},['parrot'],template=>template.create());
     let lastFit = 1;
     const resize = () => {
       const { width, height } = container.current.getBoundingClientRect();
       const fit = Math.max(1, 1.1 * height / Math.max(1, width));
       camera.position.sub(controls.target).multiplyScalar(fit / lastFit).add(controls.target);
-      controls.minDistance = 1.4 * fit; controls.maxDistance = 5 * fit; lastFit = fit;
+      state.fit=fit;controls.minDistance = (state.selected==='parrot'?2.35:1.4) * fit; controls.maxDistance = 5 * fit; lastFit = fit;
       camera.aspect = width / Math.max(1, height); camera.updateProjectionMatrix(); renderer.setSize(width, height, false);
     };
     const observer = new ResizeObserver(resize); observer.observe(container.current); resize();
@@ -118,7 +121,13 @@ export default function FishPreview() {
   }, []);
   function selectAnimal(kind) {
     setSelected(kind); setModern(true);
-    if (viewRef.current) { viewRef.current.selected = kind; viewRef.current.modern = true; }
+    if (viewRef.current) {
+      const state=viewRef.current;state.selected=kind;state.modern=true;
+      state.controls.minDistance=(kind==='parrot'?2.35:1.4)*state.fit;
+      state.controls.target.y=kind==='parrot'?.32:.2;
+      if(kind==='parrot')state.camera.position.sub(state.controls.target).normalize().multiplyScalar(2.7*state.fit).add(state.controls.target);
+      state.controls.update();
+    }
   }
   function selectWalking(value) {setWalking(value);if(viewRef.current)viewRef.current.walking=value;}
   function selectModel(value) { setModern(value); if (viewRef.current) viewRef.current.modern = value; }
@@ -130,7 +139,7 @@ export default function FishPreview() {
       {animals.map(kind => <button type="button" key={kind} aria-pressed={selected === kind} onClick={() => selectAnimal(kind)}>{text.animals[kind]}</button>)}
     </div>
     <div className="fish-model-options">
-      {isBird ? <>
+      {selected === 'parrot' ? <span>{text.parrotPose}</span> : isBird ? <>
         <button type="button" aria-pressed={!resting} onClick={() => selectPose(false)}>{text.flying}</button>
         <button type="button" aria-pressed={resting} onClick={() => selectPose(true)}>{text.perched}</button>
       </> : isExplorer ? <>
@@ -142,7 +151,7 @@ export default function FishPreview() {
       </> : <span>{isMarine ? text.swimming : text.beach}</span>}
     </div>
     <div className="fish-model-stage" ref={container} aria-label={text.scene} />
-    <p role="status">{text[availability[selected] || 'loading']}</p><p>{selected === 'stingray' ? text.stingrayNote : text.note}</p>
+    <p role="status">{text[availability[selected] || 'loading']}</p><p>{selected === 'parrot' ? text.parrotNote : selected === 'stingray' ? text.stingrayNote : text.note}</p>
     <p><a href="https://quaternius.com/packs/animatedfish.html">Quaternius · CC0</a> · <a href="https://github.com/Mesh2Motion/mesh2motion-app">Mesh2Motion · CC0</a></p>
   </main>;
 }

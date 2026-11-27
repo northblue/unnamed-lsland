@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ISLAND } from './world.js';
+import { ISLAND, OCEAN_RADIUS } from './world.js';
 import { loadBirdModels } from './birdModel.js';
 import { fadeAtSkyBoundary, skyVisibility } from './skyVolume.js';
 
@@ -75,7 +75,7 @@ export function createBirds(scene, getPerches, { modelLoader = typeof window ===
         // The wrap happens fully outside the faded volume, so it is never visible.
         if(gull && index>5) {
           const progress=((time/(64+(index-6)*9)+(index-6)*0.27)%1+1)%1;
-          const along=(progress*2-1)*44, across=(index-7.5)*7;
+          const along=(progress*2-1)*(OCEAN_RADIUS+1), across=(index-7.5)*7;
           const heading=index*1.2;
           orbit.set(along*Math.cos(heading)-across*Math.sin(heading),7+(index%3)*1.3+Math.sin(local*0.4)*0.6,along*Math.sin(heading)+across*Math.cos(heading));
         }

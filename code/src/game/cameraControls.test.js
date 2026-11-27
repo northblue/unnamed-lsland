@@ -24,3 +24,10 @@ test('orbit buttons remain rotated through follow updates, forward reset works, 
   assert.ok(camera.position.distanceTo(right)<1e-7);
   controls.dispose();
 });
+
+test('dive following stays underwater while looking around and returns to the normal land camera',()=>{
+ const camera=new THREE.OrthographicCamera(-40,40,37,-37,.1,150);camera.position.set(23,28,31);camera.lookAt(0,0,0);
+ const controls=createCameraControls(camera,new Canvas()),p={x:33,y:-1.2,z:0};controls.setSurfFollow(true,p,0,true);
+ for(const action of ['left','right','top','side','surf-front']){controls.command(action);controls.follow(p,0,1/60);assert.ok(camera.position.y<-.3);assert.ok(camera.position.y>-2.6);}
+ controls.setSurfFollow(false);assert.ok(camera.position.y>10);controls.dispose();
+});

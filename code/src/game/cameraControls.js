@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { surfCameraTarget, surfCameraZoom, smoothCameraAngle } from './surfCamera.js';
+import { DIVE_STATION } from './diving.js';
+import { SEA_LEVEL, seabedHeight } from './seabed.js';
+import { coastRadius, OCEAN_RADIUS } from './world.js';
 import { SURF_STATION } from './surfing.js';
-import { LIGHTHOUSE, COURT, SUNFLOWER, terrainHeight } from './world.js';
+import { LIGHTHOUSE, COURT, SUNFLOWER, PARROT_PERCH, terrainHeight } from './world.js';
 
 export function createCameraControls(camera, canvas) {
   const controls = new OrbitControls(camera, canvas);
@@ -16,7 +19,7 @@ export function createCameraControls(camera, canvas) {
   controls.zoomSpeed = 0.8;
   controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
   controls.saveState();
-  let following = false, dragging = false, lastHeading = 0, relativeYaw = 0.55, followAngle = 0, followPolar = 1.12, followDistance = 36;
+  let diving = false, following = false, dragging = false, lastHeading = 0, relativeYaw = 0.55, followAngle = 0, followPolar = 1.12, followDistance = 36;
   const target = new THREE.Vector3(), offset = new THREE.Vector3(), spherical = new THREE.Spherical();
   function dragStart() { dragging = true; }
   function rememberOrbit() {
@@ -29,9 +32,9 @@ export function createCameraControls(camera, canvas) {
   controls.addEventListener('start', dragStart); controls.addEventListener('end', dragEnd);
 
   function command(action) {
-    if (action === 'surf-front' && following) { relativeYaw = 0.55; followPolar = 1.12; return; }
+    if (action === 'surf-front' && following) { relativeYaw = 0.55; followPolar = diving ? 1.53 : 1.12; return; }
     if (action === 'reset') { controls.reset(); return; }
-    const landmark = { surf: { ...SURF_STATION, zoom: 3.2, lift: 0.5 }, lighthouse: { ...LIGHTHOUSE, zoom: 2.8, lift: 2.7 }, court: { ...COURT, zoom: 2.9, lift: 0.8 }, garden: { x: SUNFLOWER.x + 3, z: SUNFLOWER.z, zoom: 3.8, lift: 1.5 } }[action];
+    const landmark = { parrot: { ...PARROT_PERCH, zoom: 4.8, lift: PARROT_PERCH.height+.3 }, dive: { ...DIVE_STATION, zoom: 3.2, lift: .5 }, surf: { ...SURF_STATION, zoom: 3.2, lift: 0.5 }, lighthouse: { ...LIGHTHOUSE, zoom: 2.8, lift: 2.7 }, court: { ...COURT, zoom: 2.9, lift: 0.8 }, garden: { x: SUNFLOWER.x + 3, z: SUNFLOWER.z, zoom: 3.8, lift: 1.5 } }[action];
     if (landmark) {
       controls.target.set(landmark.x, terrainHeight(landmark.x, landmark.z) + landmark.lift, landmark.z);
       camera.position.copy(controls.target).add(new THREE.Vector3(23, 28, 31)); camera.zoom = landmark.zoom;
@@ -54,24 +57,30 @@ export function createCameraControls(camera, canvas) {
   }
   return {
     update: () => controls.update(),
-    resize: () => { if (following) { camera.zoom = surfCameraZoom(camera.top); camera.updateProjectionMatrix(); } },
-    setSurfFollow(enabled, position, heading = 0) {
+    resize: () => { if (following) { camera.zoom = diving ? Math.min(20,camera.top/3.6) : surfCameraZoom(camera.top); camera.updateProjectionMatrix(); } },
+    setSurfFollow(enabled, position, heading = 0, underwater = false) {
+      diving=underwater;controls.maxPolarAngle=underwater?1.8:1.61;
       following = enabled; controls.maxZoom = enabled ? 20 : 4.8;
       if (!enabled) { command('reset'); return; }
-      relativeYaw = 0.55; followAngle = heading + relativeYaw; followPolar = 1.12; followDistance = 36; lastHeading = heading;
-      camera.zoom = surfCameraZoom(camera.top); camera.updateProjectionMatrix();
-      target.copy(surfCameraTarget(position, heading)); controls.target.copy(target);
+      relativeYaw = 0.55; followAngle = heading + relativeYaw; followPolar = underwater?1.53:1.12; followDistance = underwater?7:36; lastHeading = heading;
+      camera.zoom = underwater?Math.min(20,camera.top/3.6):surfCameraZoom(camera.top); camera.updateProjectionMatrix();
+      target.copy(surfCameraTarget(position, heading));if(diving)target.y=position.y+.1; controls.target.copy(target);
       camera.position.copy(target).add(offset.setFromSpherical(spherical.set(followDistance, followPolar, followAngle))); controls.update();
     },
     follow(position, heading, dt) {
       if (!following) return;
-      lastHeading = heading; target.copy(surfCameraTarget(position, heading));
+      lastHeading = heading; target.copy(surfCameraTarget(position, heading));if(diving)target.y=position.y+.1;
       // Translate with the rider, but smooth the vertical swell so the view does not bounce sharply.
       target.y = THREE.MathUtils.lerp(controls.target.y, target.y, 1 - Math.exp(-dt * 4));
       if (dragging) camera.position.add(offset.copy(target).sub(controls.target));
       else {
         followAngle = smoothCameraAngle(followAngle, heading + relativeYaw, dt);
         camera.position.copy(target).add(offset.setFromSpherical(spherical.set(followDistance, followPolar, followAngle)));
+      }
+      if(diving){
+        const angle=Math.atan2(camera.position.z,camera.position.x),radius=Math.hypot(camera.position.x,camera.position.z),safe=Math.max(coastRadius(angle)*1.15+1,Math.min(OCEAN_RADIUS-.8,radius));
+        camera.position.x=Math.cos(angle)*safe;camera.position.z=Math.sin(angle)*safe;
+        camera.position.y=Math.max(seabedHeight(camera.position.x,camera.position.z)+.25,Math.min(SEA_LEVEL-.25,camera.position.y));
       }
       controls.target.copy(target); controls.update();
     },

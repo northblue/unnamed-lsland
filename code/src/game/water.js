@@ -3,7 +3,9 @@ import { createWaterReflection } from './waterReflection.js';
 import { createSplashes } from './splashes.js';
 import { isOpenWater, rippleHeight, MAX_SPLASHES, RIPPLE_LIFETIME } from './waterInteraction.js';
 import { createJelly } from './jelly.js';
+import { createReefView } from './reefView.js';
 import { createMarineLife } from './marineLife.js';
+import { shelfPoint, SEA_ROCKS } from './seabed.js';
 import { ISLAND, OCEAN_RADIUS } from './world.js';
 
 const RADIUS = OCEAN_RADIUS;
@@ -54,6 +56,8 @@ export function createWater(scene, renderer) {
   const reflection = createWaterReflection(new THREE.RingGeometry(0, RADIUS, 128, 24), normalMap);
   const surface = reflection.surface; surface.position.y = SURFACE_Y; group.add(surface);
   surface.rotation.x = -Math.PI / 2;
+  const underside=add(new THREE.RingGeometry(0,RADIUS,128),new THREE.MeshStandardMaterial({color:'#4faeb4',transparent:true,opacity:.3,side:THREE.BackSide,depthWrite:false,normalMap,normalScale:new THREE.Vector2(.15,.15)}),0,SURFACE_Y-.01);
+  underside.rotation.x=-Math.PI/2;underside.userData.skipWaterReflection=true;
   const wall = add(new THREE.CylinderGeometry(RADIUS, RADIUS, SURFACE_Y - BOTTOM_Y, 128, 4, true),
     sideMaterial, 0, (SURFACE_Y + BOTTOM_Y) / 2);
   wall.userData.skipWaterReflection = true;
@@ -84,13 +88,6 @@ export function createWater(scene, renderer) {
   const shallow = new THREE.Color('#b4cfb5');
   const deep = new THREE.Color('#216a75');
   const color = new THREE.Color();
-  function shelfPoint(angle, t) {
-    return {
-      x: Math.cos(angle) * THREE.MathUtils.lerp(ISLAND.x - 0.1, RADIUS, t),
-      z: Math.sin(angle) * THREE.MathUtils.lerp(ISLAND.z - 0.1, RADIUS, t),
-      y: THREE.MathUtils.lerp(-0.3, BOTTOM_Y + 0.08, Math.pow(t, 0.72)),
-    };
-  }
   for (let row = 0; row <= rings; row++) {
     const t = row / rings;
     for (let col = 0; col <= segments; col++) {
@@ -118,15 +115,10 @@ export function createWater(scene, renderer) {
   // Deterministic underwater stones: decoration, never gatherable obstacles.
   const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
   const rockMaterial = new THREE.MeshStandardMaterial({ color: '#a0b8ac', roughness: 0.95, flatShading: true });
-  for (let i = 0; i < 42; i++) {
-    const angle = i * 2.399963;
-    const t = 0.22 + ((i * 17) % 31) / 31 * 0.65;
-    const p = shelfPoint(angle, t);
-    const scale = 0.22 + ((i * 7) % 11) * 0.055;
-    const rock = add(rockGeometry, rockMaterial, p.x, p.y + scale * 0.25, p.z);
-    rock.scale.set(scale * 1.4, scale * 0.65, scale);
-    rock.rotation.set(i * 0.3, angle, 0.15);
-    rock.receiveShadow = true;
+  for (const data of SEA_ROCKS) {
+    const {x,y,z,scale,angle,index:i}=data;
+    const rock = add(rockGeometry,rockMaterial,x,y,z);
+    rock.scale.set(scale*1.4,scale*.65,scale);rock.rotation.set(i*.3,angle,.15);rock.receiveShadow=true;
   }
 
   // A thin circular plinth makes the water thickness easy to read.
@@ -137,6 +129,7 @@ export function createWater(scene, renderer) {
   baseRim.rotation.x = Math.PI / 2;
   // Sky replaces the old solid floor; island meshes still receive sun shadows.
 
+  const reef = createReefView(group);
   const marineLife = createMarineLife(group, RADIUS, { onSplash: (x, z, strength) => splashAt(x, z, strength, false) });
   let daylight = 1;
   function splashAt(x, z, strength = 1, disturb = true) {
@@ -187,10 +180,12 @@ export function createWater(scene, renderer) {
       wall.geometry.computeVertexNormals();
       splashView.update(time, splashes, (x, z) => reduceMotion.matches ? 0 : deform(x, z, time), reduceMotion.matches);
       marineLife.update(time, reduceMotion.matches);
+      reef.update(time, reduceMotion.matches);
     },
     dispose() {
       splashView.dispose();
       marineLife.dispose();
+      reef.dispose();
       group.removeFromParent();
       const geometries = new Set();
       group.traverse((object) => { if (object.geometry) geometries.add(object.geometry); });

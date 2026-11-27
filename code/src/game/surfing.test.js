@@ -8,7 +8,7 @@ import { createOrbitWaves } from './orbitWaves.js';
 import { createIslandState, validateIslandState } from './islandState.js';
 
 test('surf lanes make a full circuit outside the underwater beach and within the expanded ocean', () => {
-  assert.equal(OCEAN_RADIUS, 43);
+  assert.equal(OCEAN_RADIUS, 50);
   for (let i = 0; i < 3600; i++) for (const lane of [0.5, 2, 4.5]) {
     const angle = i / 3600 * Math.PI * 2, p = surfPoint(angle, lane), r = Math.hypot(p.x, p.z);
     assert.ok(r > coastRadius(angle) * 1.15 + 3); assert.ok(r < OCEAN_RADIUS - 2);

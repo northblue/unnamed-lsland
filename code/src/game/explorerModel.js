@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Original articulated explorer; visual joints never enter gameplay or saves.
 export function createExplorerModel() {
   const root=new THREE.Group();root.name='island-explorer';
-  const visual=new THREE.Group();visual.scale.setScalar(0.9);root.add(visual);
+  const visual=new THREE.Group();visual.name='explorer-body';visual.scale.setScalar(0.9);root.add(visual);
   const geometries=new Set(),materials=new Set();
   const sphere=new THREE.SphereGeometry(1,28,20);geometries.add(sphere);
   function material(color,roughness=0.8,extra={}){const m=new THREE.MeshStandardMaterial({color,roughness,...extra});materials.add(m);return m;}
@@ -25,7 +25,7 @@ export function createExplorerModel() {
   for(let i=0;i<3;i++)oval(brass,0,0.78+i*0.085,-0.187,0.014,0.014,0.009);
   for(const side of [-1,1]){const collar=oval(ivory,side*0.065,1.04,-0.12,0.085,0.025,0.055);collar.rotation.z=side*0.3;}
   capsule(skin,0.075,0.09,0,1.12,0);
-  const head=new THREE.Group();head.position.y=1.31;visual.add(head);
+  const head=new THREE.Group();head.name='explorer-head';head.position.y=1.31;visual.add(head);
   oval(skin,0,0,0,0.215,0.245,0.205,head);
   for(const side of [-1,1]){
     oval(skin,side*0.211,-0.015,0,0.04,0.064,0.035,head);
@@ -38,34 +38,37 @@ export function createExplorerModel() {
   oval(skin,0,-0.026,-0.209,0.035,0.043,0.038,head);
   const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-0.039,-0.095,-0.184),new THREE.Vector3(0,-0.104,-0.19),new THREE.Vector3(0.039,-0.095,-0.184)]);
   mesh(new THREE.TubeGeometry(smileCurve,12,0.005,5,false),hair,0,0,0,head);
+  const hat=new THREE.Group();visual.add(hat);
   const brimProfile=[[0,0],[0.23,0],[0.34,-0.015],[0.375,0],[0.385,0.018],[0.35,0.032],[0.24,0.044],[0,0.04]].map(([r,y])=>new THREE.Vector2(r,y));
-  mesh(new THREE.LatheGeometry(brimProfile,48),hatMaterial,0,1.51,0);
+  mesh(new THREE.LatheGeometry(brimProfile,48),hatMaterial,0,1.51,0,hat);
   const hatProfile=[[0.25,0],[0.25,0.05],[0.233,0.16],[0.205,0.21],[0.15,0.235],[0,0.24]].map(([r,y])=>new THREE.Vector2(r,y));
-  mesh(new THREE.LatheGeometry(hatProfile,48),hatMaterial,0,1.54,0);
-  mesh(new THREE.CylinderGeometry(0.245,0.25,0.045,48),strap,0,1.595,0);
+  mesh(new THREE.LatheGeometry(hatProfile,48),hatMaterial,0,1.54,0,hat);
+  mesh(new THREE.CylinderGeometry(0.245,0.25,0.045,48),strap,0,1.595,0,hat);
   // A soft canvas pack with rolled blanket, flap, straps and brass buckle.
-  oval(canvas,0,0.82,0.245,0.19,0.235,0.105);
-  oval(canvas,0,1.005,0.28,0.185,0.065,0.095);
-  const blanket=capsule(strap,0.065,0.24,0,0.61,0.29);blanket.rotation.z=Math.PI/2;
+  const pack=new THREE.Group();visual.add(pack);
+  oval(canvas,0,0.82,0.245,0.19,0.235,0.105,pack);
+  oval(canvas,0,1.005,0.28,0.185,0.065,0.095,pack);
+  const blanket=capsule(strap,0.065,0.24,0,0.61,0.29,pack);blanket.rotation.z=Math.PI/2;
   for(const side of [-1,1]){
-    oval(strap,side*0.12,0.84,0.32,0.018,0.19,0.017);
+    oval(strap,side*0.12,0.84,0.32,0.018,0.19,0.017,pack);
     const shoulderStrap=new THREE.CatmullRomCurve3([
       new THREE.Vector3(side*0.16,0.65,-0.16),new THREE.Vector3(side*0.185,0.98,-0.14),
       new THREE.Vector3(side*0.17,1.09,-0.02),new THREE.Vector3(side*0.16,1.04,0.18),new THREE.Vector3(side*0.15,0.84,0.315),
     ]);
-    mesh(new THREE.TubeGeometry(shoulderStrap,20,0.025,8,false),canvas,0,0,0);
-    mesh(new THREE.TorusGeometry(0.028,0.006,6,12),brass,side*0.12,0.74,0.339);
+    mesh(new THREE.TubeGeometry(shoulderStrap,20,0.025,8,false),canvas,0,0,0,pack);
+    mesh(new THREE.TorusGeometry(0.028,0.006,6,12),brass,side*0.12,0.74,0.339,pack);
   }
   const legs=[],arms=[];
   for(const side of [-1,1]){
     const leg=new THREE.Group();leg.name=side<0?'left-leg':'right-leg';leg.position.set(side*0.115,0.53,0);visual.add(leg);
     capsule(pants,0.087,0.16,0,-0.12,0,leg);
-    const knee=new THREE.Group();knee.position.y=-0.26;leg.add(knee);
+    const knee=new THREE.Group();knee.name=side<0?'left-knee':'right-knee';knee.position.y=-0.26;leg.add(knee);
     capsule(pants,0.073,0.1,0,-0.075,0,knee);
-    oval(boots,0,-0.185,-0.04,0.095,0.075,0.145,knee);
-    oval(sole,0,-0.237,-0.045,0.099,0.022,0.15,knee);
-    for(let j=0;j<3;j++)oval(strap,0,-0.15+j*0.018,-0.155,0.05,0.006,0.007,knee);
-    legs.push({leg,knee});
+    const ankle=new THREE.Group();ankle.name=side<0?'left-ankle':'right-ankle';ankle.position.y=-.185;knee.add(ankle);
+    oval(boots,0,0,-0.04,0.095,0.075,0.145,ankle);
+    oval(sole,0,-0.052,-0.045,0.099,0.022,0.15,ankle);
+    for(let j=0;j<3;j++)oval(strap,0,.035+j*0.018,-0.155,0.05,0.006,0.007,ankle);
+    legs.push({leg,knee,ankle});
     const arm=new THREE.Group();arm.name=side<0?'left-arm':'right-arm';arm.position.set(side*0.265,1,0);arm.rotation.z=side*0.08;visual.add(arm);
     capsule(shirt,0.075,0.1,0,-0.09,0,arm);
     capsule(skin,0.058,0.09,0,-0.19,0,arm);
@@ -75,21 +78,54 @@ export function createExplorerModel() {
     oval(skin,-side*0.043,-0.19,-0.025,0.025,0.043,0.027,elbow);
     arms.push({arm,elbow,hand});
   }
-  let lastTime,motion=0;
+  const diveGear=new THREE.Group();diveGear.name='explorer-dive-gear';visual.add(diveGear);diveGear.visible=false;
+  const maskMaterial=material('#187e85'),lensMaterial=material('#91e3df',.15,{transparent:true,opacity:.65}),tankMaterial=material('#e7b843');
+  const diveMask=new THREE.Group();diveMask.name='diver-mask';head.add(diveMask);diveMask.visible=false;
+  for(const side of [-1,1]){
+    const rim=mesh(new THREE.TorusGeometry(.076,.014,8,20),maskMaterial,side*.078,.032,-.197,diveMask);rim.scale.y=.78;
+    oval(lensMaterial,side*.078,.032,-.204,.063,.048,.013,diveMask);
+  }
+  oval(maskMaterial,0,-.075,-.23,.05,.035,.025,diveMask);
+  mesh(new THREE.CylinderGeometry(.105,.105,.48,16),tankMaterial,0,.88,.32,diveGear);
+  for(const y of [.64,1.12])oval(tankMaterial,0,y,.32,.105,.045,.105,diveGear);
+  capsule(brass,.025,.045,0,1.185,.32,diveGear);
+  for(const side of [-1,1])oval(maskMaterial,side*.16,.85,-.135,.018,.19,.018,diveGear);
+  const hose=new THREE.CatmullRomCurve3([new THREE.Vector3(0,1.19,.32),new THREE.Vector3(.28,1.27,.20),new THREE.Vector3(.25,1.47,-.10),new THREE.Vector3(.02,1.46,-.185)]);
+  mesh(new THREE.TubeGeometry(hose,22,.014,8,false),maskMaterial,0,0,0,diveGear);
+  const fins=[];
+  for(let i=0;i<legs.length;i++){
+    const fin=new THREE.Group();fin.name=i===0?'left-fin':'right-fin';legs[i].ankle.add(fin);fin.visible=false;
+    oval(maskMaterial,0,-.045,-.23,.105,.021,.235,fin);fins.push(fin);
+  }
+  let lastTime,wasDiving=false,motion=0,diveMotion=0,swimPhase=0;
   return {root,
-    update(time,{moving=false,surfing=false,surfLean=0,fishing=false,jumping=false,carrying=false,shooting=false,reduceMotion=false}={}){
-      const dt=lastTime===undefined?0:Math.min(0.1,Math.abs(time-lastTime));lastTime=time;
+    update(time,{moving=false,diving=false,surfing=false,surfLean=0,fishing=false,jumping=false,carrying=false,shooting=false,reduceMotion=false}={}){
+      const dt=lastTime===undefined||wasDiving!==diving?0:Math.min(0.1,Math.max(0,time-lastTime));lastTime=time;wasDiving=diving;
       motion=reduceMotion?0:THREE.MathUtils.lerp(motion,moving?1:0,1-Math.exp(-dt*14));
-      visual.rotation.z=surfing?surfLean:0;
-      legs.forEach(({leg,knee},i)=>{const step=Math.sin(time*10+i*Math.PI);leg.rotation.x=surfing?0.3:jumping?0.22:step*0.48*motion;knee.rotation.x=surfing?-0.6:jumping?-0.65:-Math.max(0,-step)*0.55*motion;});
-      arms.forEach(({arm,elbow},i)=>{
-        arm.rotation.z=surfing?(i===0?-0.65:0.65):(i===0?-0.08:0.08);
-        arm.rotation.x=surfing?-0.3:shooting?2.1:jumping?-0.65:fishing?0.95:carrying&&i===1?0.35+Math.sin(time*10)*0.18*motion:-Math.sin(time*10+i*Math.PI)*0.38*motion;
-        elbow.rotation.x=shooting?0.25:fishing?0.95:carrying&&i===1?0.4:0.07+Math.max(0,Math.sin(time*10+i*Math.PI))*0.18*motion;
-        arm.rotation.y=fishing?(i?0.45:-0.45):0;
+      hat.visible=!diving;pack.visible=!diving;diveGear.visible=diving;diveMask.visible=diving;
+      diveMotion=reduceMotion?0:THREE.MathUtils.lerp(diveMotion,moving?1:0,1-Math.exp(-dt*4));
+      if(diving&&!reduceMotion)swimPhase+=dt*(2.2+diveMotion*1.7);
+      const effort=reduceMotion?0:.18+.82*diveMotion,breath=reduceMotion?0:Math.sin(swimPhase*.55);
+      visual.rotation.x=diving?-Math.PI/2+.07+breath*.008:0;visual.position.z=diving?.78:0;
+      visual.rotation.z=diving?(reduceMotion?0:Math.sin(swimPhase)*.012*effort):surfing?surfLean:0;
+      fins.forEach(fin=>{fin.visible=diving;});
+      legs.forEach(({leg,knee,ankle},i)=>{
+        const step=Math.sin(time*10+i*Math.PI),kick=Math.sin(swimPhase+i*Math.PI);
+        leg.rotation.x=diving?.04+kick*.16*effort:surfing?.3:jumping?.22:step*.48*motion;
+        knee.rotation.x=diving?-.12-(.5+.5*Math.sin(swimPhase+i*Math.PI-.65))*.20*effort:surfing?-.6:jumping?-.65:-Math.max(0,-step)*.55*motion;
+        // Relaxed pointed ankles carry the entire boot and fin through each delayed kick.
+        ankle.rotation.x=diving?-1.3+Math.sin(swimPhase+i*Math.PI-1)*.10*effort:0;
       });
-      head.rotation.y=reduceMotion||moving||fishing||jumping?0:Math.sin(time*0.45)*0.045;
-      visual.position.y=surfing?-0.12:reduceMotion||jumping?0:Math.sin(time*2)*0.006*(1-motion);
+      arms.forEach(({arm,elbow},i)=>{
+        arm.rotation.z=diving?(i===0?-1:1)*(.24+breath*.035*(1-diveMotion)):surfing?(i===0?-0.65:0.65):(i===0?-0.08:0.08);
+        arm.rotation.x=diving?.32+breath*.04*(1-diveMotion):surfing?-0.3:shooting?2.1:jumping?-0.65:fishing?0.95:carrying&&i===1?0.35+Math.sin(time*10)*0.18*motion:-Math.sin(time*10+i*Math.PI)*0.38*motion;
+        elbow.rotation.x=diving?2.05-diveMotion*.22+breath*.04*(1-diveMotion):shooting?0.25:fishing?0.95:carrying&&i===1?0.4:0.07+Math.max(0,Math.sin(time*10+i*Math.PI))*0.18*motion;
+        elbow.rotation.z=diving?(i===0?1:-1)*.5:0;
+        arm.rotation.y=diving?(i===0?-1:1)*(.08+breath*.05*(1-diveMotion)):fishing?(i?0.45:-0.45):0;
+      });
+      head.rotation.x=diving?1.02+breath*.015:0;
+      head.rotation.y=diving?breath*.018:reduceMotion||moving||fishing||jumping?0:Math.sin(time*.45)*.045;
+      visual.position.y=diving?.05+breath*.006:surfing?-0.12:reduceMotion||jumping?0:Math.sin(time*2)*0.006*(1-motion);
     },
     gripPosition(target=new THREE.Vector3()){root.updateWorldMatrix(true,true);return arms[1].hand.getWorldPosition(target);},
     dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();},

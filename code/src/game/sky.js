@@ -157,6 +157,7 @@ export function createSky(scene) {
   const warmBottom = new THREE.Color('#f4b38a');
   const warmSun = new THREE.Color('#ffa770');
   return {
+    setUnderwater(enabled){mesh.visible=!enabled;if(enabled)constellations.setVisible(false);},
     setLanguage:language=>constellations.setLanguage(language),
     update(cycle, time, aspect, reduceMotion, viewHeight=720,pixelRatio=1) {
       uniforms.topColor.value.copy(nightTop).lerp(dayTop, cycle.daylight).lerp(warmTop, cycle.twilight * 0.65);
