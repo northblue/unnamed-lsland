@@ -30,7 +30,9 @@ test('six roaming pets remain separated from the avatar and one another over sus
  const {createGatheringState}=await import('./gathering.js');const {activeObstacles}=await import('./world.js');
  const resources=createGatheringState().resources,physics=createIslandPhysics(),scene=new THREE.Scene();
  physics.syncStatics([],activeObstacles(resources));const player={x:0,y:terrainHeight(0,4),z:4};physics.addActor('player','player',player);
- const pets=createPets(scene,{physics,modelLoader:null});
+ // Seed 16 reproduced a rounded-capsule climb at frame 1524 before the ground contact fix.
+ let seed=16;const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ const pets=createPets(scene,{physics,modelLoader:null,random});
  for(let frame=0;frame<1800;frame++) {
    pets.update(1/30,[],resources,false,player);
    const all=[{...player,kind:'player'},...pets.state.pets];

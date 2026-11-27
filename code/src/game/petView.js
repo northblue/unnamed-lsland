@@ -5,9 +5,9 @@ import { ACTOR_SHAPES } from './islandPhysics.js';
 import { createPetModel } from './petModel.js';
 import { loadPetAssets } from './petAssetModel.js';
 
-export function createPets(scene, { modelLoader = typeof window === 'undefined' ? null : loadPetAssets, physics } = {}) {
+export function createPets(scene, { random = Math.random, modelLoader = typeof window === 'undefined' ? null : loadPetAssets, physics } = {}) {
   const root = new THREE.Group(); root.name = 'island-pet-garden'; scene.add(root);
-  const state = createPetState();
+  const state = createPetState({random});
   const views = state.pets.map((pet, i) => { const view = createPetModel(pet.kind, i % 3); view.root.name = pet.id; root.add(view.root); return view; });
   state.pets.forEach(p=>physics?.addActor(p.id,p.kind,p));
   let disposed = false, imported;

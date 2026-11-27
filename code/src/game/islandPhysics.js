@@ -61,7 +61,16 @@ export function createIslandPhysics() {
     const next={x:from.x+delta.x,y:from.y+delta.y-actor.height/2,z:from.z+delta.z};
     if(!allowed(actor,next.x,next.z))return {x:position.x,y:position.y??terrainHeight(position.x,position.z),z:position.z};
     // Keep feet on the existing height field; the collider never inherits decorative animation bob.
-    next.y=Math.max(terrainHeight(next.x,next.z),next.y);
+    next.y=terrainHeight(next.x,next.z)+height;
+    // Rapier can slide up a rounded neighbor. Our models use the authored ground,
+    // so validate the capsule at that same height before accepting its X/Z move.
+    for(const other of actors.values()) {
+      if(other===actor||!other.collider.isEnabled())continue;
+      const p=other.collider.translation(),center=next.y+actor.height/2;
+      const gap=Math.max(Math.abs(center-p.y)-Math.max(0,actor.height/2-actor.radius)-Math.max(0,other.height/2-other.radius),0);
+      if(Math.hypot(next.x-p.x,next.z-p.z,gap)<actor.radius+other.radius+.005)
+        return {x:position.x,y:position.y??terrainHeight(position.x,position.z),z:position.z};
+    }
     actor.collider.setTranslation({x:next.x,y:next.y+actor.height/2,z:next.z});refresh();
     return next;
   }
