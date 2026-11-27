@@ -1,1 +1,1 @@
-    image: ghcr.io/northblue/unnamed-island@sha256:b52c7fff72c74d324374c60dac9560ca76a8cce863a6dc3418ce3d1080bcba3b
+    image: ghcr.io/northblue/unnamed-island@sha256:1f7668ec8486def8096f1bbc77225edf3a237edd23eba8ae0166b0f41f9a032f

@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "c39ee176decb7dea191bd3be9d9ae80db02e5ddb",
+  "platform": "linux/amd64",
+  "workflowRun": "https://github.com/northblue/unnamed-lsland/actions/runs/44534766435",
+  "trigger": "push",
+  "lanOriginSupported": true,
+  "sharedPasswordSupported": true,
+  "mobileFocusSupported": true,
+  "autoUpdateSupported": true,
+  "storageContract": "62b45b60feaffe634df4f1051bb036a10342055033209cecb6dfd3e66dcff2c6",
+  "nasChannel": "ghcr.io/northblue/unnamed-island:nas-stable",
+  "publicOrigin": "https://unnamed-island.northblue.cc",
+  "nasDeployed": true,
+  "anonymousPullVerified": true,
+  "web": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-c39ee176decb7dea191bd3be9d9ae80db02e5ddb",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:b52c7fff72c74d324374c60dac9560ca76a8cce863a6dc3418ce3d1080bcba3b"
+  },
+  "tools": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-c39ee176decb7dea191bd3be9d9ae80db02e5ddb-tools",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:a846e1c64be331a6380dd8982e502a641be9ef98b07c974eea7adb563305e77a"
+  },
+  "updater": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-c39ee176decb7dea191bd3be9d9ae80db02e5ddb-updater",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:b18268cbf7c42a6006c68839a1e9b2a7e9ee53b78697b7297caabc53358f3938"
+  },
+  "nasDeploymentVerification": "Public frontend build changed after this verified release; no authenticated NAS gameplay or running-container digest inspection",
+  "nasFrontendVerification": {
+    "buildId": "GBWw21z70oE63_7uYgHt1",
+    "publicAssetsVerified": true,
+    "runningContainerDigestVerified": false
+  }
+}

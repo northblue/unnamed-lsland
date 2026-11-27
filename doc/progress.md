@@ -5,6 +5,13 @@
 
 
 
+### 2026-11-27 潜水、海底花园与鹦鹉已发布 NAS
+
+- 功能提交 ff9fff5、碰撞修复 8e6edb5 已推送 main；最终源码 8e6edb5bead3944c5a79a961406f64318eef8478 通过 [Actions 45987656399](https://github.com/northblue/unnamed-lsland/actions/runs/45987656399)。157 项单元测试（游戏 125 + 服务端 21 + 更新器 11）、Linux 镜像、临时 PostgreSQL / 登录 / 保存 / 重启、真实自动替换 / 坏版回退验收全部通过后发布 nas-stable。
+- Web 镜像 sha256:1f7668ec8486def8096f1bbc77225edf3a237edd23eba8ae0166b0f41f9a032f；tools 镜像 sha256:ed7427681f6a49de47b42749b471c3628e3d6798d9c4acc84f1a4bbc1e4e2230。已匿名核对 registry、linux/amd64、兼容摘要与 nas-stable 一致；数据库结构未变，不需迁移。
+- 已确认 NAS 公网前端自动更新：/login BuildID 从 GBWw21z70oE63_7uYgHt1 切换为 cj5_8V4DiYP2CziK7hfXM；同源公开 JS 同时包含 Underwater tour 与 Scarlet macaw。未登录 NAS 游戏或直接读取运行容器 digest，未改生产存档；登录后的真实游玩由用户刷新体验。
+- 固定镜像模板、发布记录、前版回滚归档 c39ee17.json 和两个公开部署 ZIP 已同步。更新器继续使用原固定 digest b18268c…，没有更新其运行版本；不需要用户重新解压 / 重新配置现有 NAS 项目。用户本地解压目录保留不提交。
+
 ### 2026-11-27 发布过程中修复猫狗地面重叠
 
 - 首次源码 ff9fff5 已推送；Actions 45985256021 在游戏测试中检出猫狗重叠，未发布镜像 / 未更换 NAS。固定随机种子 16 在第 1524 帧复现：圆角胶囊相遇时 Rapier 允许碰撞体滑高，但猫狗显示模型仍采样地面，导致显示与碰撞高度不一致。
