@@ -39,10 +39,16 @@ if (process.argv.includes('--broken')) {
   assert.equal(root.status, 307); assert.equal(root.headers.location, `${publicOrigin}/login`);
   const loginPage = await call('/login');
   assert.equal(loginPage.status, 200); assert.match(loginPage.text, /island-password/);
+  assert.match(loginPage.text, /href="\/demo"/);
+  const demoPage = await call('/demo');
+  assert.equal(demoPage.status, 200);
+  assert.match(demoPage.text, /公开试玩/);
+  assert.doesNotMatch(demoPage.text, /管理岛屿/);
+  assert.equal((await call('/textures/oil-sun-v1.png')).status, 200);
   for (const path of ['/api/island', '/api/health']) assert.equal((await call(path)).status, 401);
   assert.equal((await call('/api/island', { method: 'PUT', data: {} })).status, 401);
   assert.equal((await call('/api/island', { headers: { 'x-middleware-subrequest': 'proxy:proxy:proxy:proxy:proxy' } })).status, 401);
-  assert.equal((await call('/models/quaternius-fish/Fish1.glb')).status, 307);
+  assert.equal((await call('/models/quaternius-fish/Fish1.glb')).status, 200);
   assert.equal((await call('/fish-preview')).headers.location, `${publicOrigin}/login?next=%2Ffish-preview`);
   assert.equal((await call('/api/island', { origin: 'https://evil.example', headers: { 'X-Forwarded-Host': new URL(publicOrigin).host } })).status, 403);
   const redirect = await call('/login?next=x', { headers: { 'X-Forwarded-Proto': 'http' } });

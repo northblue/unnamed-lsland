@@ -14,6 +14,14 @@
 .login-card .login-submit { width: 100%; margin-top: 20px; padding: 13px; color: white; background: #365f50; }
 .login-card button:disabled { opacity: .6; cursor: wait; }
 .login-card .login-note { color: #68817a; font-size: 12px; margin: 20px 0 0; }
+.login-demo { display: block; margin-top: 16px; padding: 11px 14px; border: 1px solid #a5bca9; border-radius: 8px; color: #294e4c; text-align: center; font-size: 14px; font-weight: 600; }
+.login-demo:hover { background: #e7ecdf; }
+.demo-notice { position: absolute; z-index: 8; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(48%, 560px); padding: 9px 12px; border: 1px solid #ddc97c; border-radius: 14px; background: #fff8d9f5; font-size: 12px; }
+.demo-notice p { margin: 0; line-height: 1.45; }
+.demo-notice button { flex-shrink: 0; border: 0; border-radius: 8px; padding: 7px 10px; background: #365f50; color: #fffdf1; font: inherit; cursor: pointer; }
+@media (max-width: 700px) {
+  .demo-notice { top: 63px; left: 12px; right: 12px; width: auto; max-width: none; transform: none; justify-content: space-between; }
+}
 .login-card .login-error { color: #a03e32; font-size: 13px; }
 .login-card :focus-visible { outline: 2px solid #578870; outline-offset: 3px; }
 .auth-controls { margin: 8px 0; font-size: 12px; }

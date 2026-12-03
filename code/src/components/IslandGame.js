@@ -12,7 +12,7 @@ import { POND } from '../game/world';
 import { pondTotal } from '../game/pond';
 import { FISH_KINDS, emptyCatch } from '../game/fishing';
 
-export default function IslandGame() {
+export default function IslandGame({ isDemo = false }) {
   const container = useRef(null);
   const gameRef = useRef(null);
   const storage = useIslandStorage();
@@ -74,9 +74,9 @@ export default function IslandGame() {
 
   useEffect(() => {
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
-    document.title = `${displayName} · Unnamed Island`;
+    document.title = `${isDemo ? text.demo.title : displayName} · Unnamed Island`;
     document.querySelector('meta[name="description"]')?.setAttribute('content', text.description);
-  }, [language, text, displayName]);
+  }, [language, text, displayName, isDemo]);
 
   function changeLanguage(next) {
     setLanguage(next);
@@ -88,12 +88,14 @@ export default function IslandGame() {
   useEffect(() => {
     let disposed = false;
     let game;
-    Promise.all([import('../game/createGame'), offline ? Promise.resolve(createIslandState()) : storage.load()]).then(async ([{ createGame, initIslandPhysics }, initialState]) => {
+    const temporary = isDemo || offline;
+    Promise.all([import('../game/createGame'), temporary ? createIslandState() : storage.load()]).then(async ([{ createGame, initIslandPhysics }, initialState]) => {
       if (disposed) return;
       try {
         await initIslandPhysics();
         if (disposed) return;
-        game = createGame(container.current, setHud, initialState, (snapshot) => { if (!offline) storage.save(snapshot).catch(() => {}); });
+        const save = temporary ? undefined : (snapshot) => { storage.save(snapshot).catch(() => {}); };
+        game = createGame(container.current, setHud, initialState, save);
         gameRef.current = game;
         setAmbientEnabled(false);
         setStatus('ready');
@@ -102,10 +104,10 @@ export default function IslandGame() {
       }
     }).catch((error) => {
       console.error(error);
-      if (!disposed) setStatus('databaseError');
+      if (!disposed) setStatus(temporary ? 'renderError' : 'databaseError');
     });
     return () => { disposed = true; game?.dispose(); gameRef.current = null; };
-  }, [storage.load, storage.save, offline]);
+  }, [storage.load, storage.save, offline, isDemo]);
 
   async function openManager() {
     const game = gameRef.current;
@@ -134,6 +136,10 @@ export default function IslandGame() {
 
   return <main className="game-shell" data-night={hud.time?.night ? 'true' : 'false'} data-focus={focusMode ? 'true' : 'false'}>
     <div className="scene" ref={container} aria-label={text.scene} tabIndex={0} />
+    {isDemo && <section className="demo-notice" aria-label={text.demo.title}>
+      <p><strong>{text.demo.title}</strong> {text.demo.progress}</p>
+      <button type="button" onClick={() => window.location.reload()}>{text.demo.reset}</button>
+    </section>}
     <button className="focus-toggle" type="button" aria-pressed={focusMode} onClick={toggleFocusMode}>
       <span aria-hidden="true">{focusMode ? '☰' : '◉'}</span> {focusMode ? text.display.showMenus : text.display.focusIsland}
     </button>
@@ -168,7 +174,7 @@ export default function IslandGame() {
         onClick={() => gameRef.current?.setTimePreview(null)}>{text.time.resume}</button>
     </details>}
     <div className="right-panel">
-    <section className="storage-card" aria-label={text.storageTitle}>
+    {!isDemo && <section className="storage-card" aria-label={text.storageTitle}>
       <button type="button" disabled={status !== 'ready' || openingManager || offline} onClick={openManager}>{openingManager ? text.savingChanges : text.managerTitle}</button>
       <p role="status">{offline ? text.offlineNote : text.saveStates[storage.saveStatus]}</p>
       <AuthControls text={text.auth} onBeforeLogout={async () => {
@@ -178,7 +184,7 @@ export default function IslandGame() {
       {ambientError && <p role="alert">{text.nature.soundError}</p>}
       {!offline && storage.saveError && <p className="manager-error" role="alert">{text.storageErrors[storage.saveError] || text.storageErrors.databaseUnavailable}</p>}
       {!offline && storage.saveStatus === 'error' && storage.saveError !== 'saveConflict' && <button type="button" onClick={() => gameRef.current && storage.save(gameRef.current.getSnapshot()).catch(() => {})}>{text.retrySave}</button>}
-    </section>
+    </section>}
     <section className="inventory" aria-label={text.resources}>
       <div className="resource-count"><span aria-hidden="true">▰</span><span>{text.wood}</span><strong>{hud.wood}</strong></div>
       <div className="resource-count"><span aria-hidden="true">◆</span><span>{text.stone}</span><strong>{hud.stone}</strong></div>
@@ -201,7 +207,7 @@ export default function IslandGame() {
         {FISH_KINDS.map((kind) => <span key={kind}>{text.fishing.kinds[kind]} <strong>{fishing.catches[kind]}</strong></span>)}
       </div>
       <small>{text.fishing.note}</small>
-      <a className="fish-preview-link" href="/fish-preview">{text.fishPreview.link}</a>
+      {!isDemo && <a className="fish-preview-link" href="/fish-preview">{text.fishPreview.link}</a>}
       <details className="pond-panel">
         <summary>{text.pond.title} · {pondCount}/{POND.capacity}</summary>
         <p>{text.pond.help}</p>
@@ -212,7 +218,7 @@ export default function IslandGame() {
           <button type="button" disabled={status !== 'ready' || pond[kind] === 0 || fishing.catches[kind] >= 1000000}
             aria-label={`${text.pond.withdraw} ${text.fishing.kinds[kind]}`} onClick={() => gameRef.current?.transferFish(kind, 'withdraw')}>{text.pond.withdraw}</button>
         </div>)}
-        <small>{pondCount >= POND.capacity ? text.pond.full : text.pond.note}</small>
+        <small>{pondCount >= POND.capacity ? text.pond.full : isDemo ? text.demo.pondNote : text.pond.note}</small>
       </details>
     </details>
     </div>
@@ -266,7 +272,7 @@ export default function IslandGame() {
               : text.depleted[hud.target.type]
             : hud.allDepleted ? text.allDepleted : text.findResource}
         </div>
-        <p className="session-note">{offline ? text.offlineNote : text.sessionNote}</p>
+        <p className="session-note">{isDemo ? text.demo.progress : offline ? text.offlineNote : text.sessionNote}</p>
       </div>
     </section>
     <div className="gather-feedback" role="status">

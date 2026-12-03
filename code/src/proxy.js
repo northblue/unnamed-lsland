@@ -12,6 +12,14 @@ export function proxy(request) {
   if (https) return NextResponse.redirect(https, 308);
   if (path === '/api/health' && checkLocalRequest(request)) return NextResponse.next();
   const auth = sessionStatus(request);
+  const demoAsset = /^\/models\/(?:mesh2motion-birds|mesh2motion-pets|quaternius-fish)\/[\w.-]+\.(?:glb|txt)$/i.test(path)
+    || /^\/textures\/oil-[\w-]+\.png$/.test(path);
+  if (auth.status !== 503 && ['GET', 'HEAD'].includes(request.method) && (path === '/demo' || demoAsset)) {
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', 'private, no-store');
+    if (requestOrigin(request).startsWith('https:')) response.headers.set('Strict-Transport-Security', 'max-age=31536000');
+    return response;
+  }
   const open = path === '/login' || ['/api/auth/login', '/api/auth/logout', '/api/auth/session'].includes(path);
   if (open) {
     if (path === '/login' && !auth.enabled) return NextResponse.redirect(new URL('/', requestOrigin(request)));

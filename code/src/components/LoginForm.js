@@ -55,6 +55,7 @@ export default function LoginForm() {
         <button className="login-submit" type="submit" disabled={busy}>{busy ? text.entering : text.enter}</button>
       </form>
       <p className="login-note">{text.note}</p>
+      <a className="login-demo" href="/demo">{messages[language].demo.guestLink}</a>
     </section>
   </main>;
 }
