@@ -1,0 +1,187 @@
+.game-shell[data-touch="true"] {
+  --top: max(12px, env(safe-area-inset-top));
+  --right: max(14px, env(safe-area-inset-right));
+  --bottom: max(22px, env(safe-area-inset-bottom));
+  --left: max(14px, env(safe-area-inset-left));
+  --pad: clamp(108px, 32vw, 138px);
+  --paper: #fffdf1f2;
+  --ink: #204941;
+  --lift: 0 3px 12px #0c302e32;
+  min-height: 0;
+  height: 100dvh;
+}
+.game-shell[data-touch="true"] > :is(.title-card, .guide, .chapter, footer) { display: none; }
+.touch-controls {
+  position: absolute;
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+  z-index: 8;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-controls button, .game-shell[data-touch="true"] :is(.focus-toggle, .parrot-chat-toggle) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  min-height: 44px;
+  min-width: 44px;
+  font: 600 14px/1.2 Arial, 'PingFang SC', sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid #ffffffac;
+  border-radius: 24px;
+  box-shadow: var(--lift);
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.touch-controls button { touch-action: none; }
+.touch-controls button:disabled { opacity: .65; cursor: default; }
+.touch-controls button:enabled:active { transform: scale(.94); }
+.touch-controls button svg { width: 22px; height: 22px; }
+.touch-controls [data-tone="primary"], .game-shell[data-touch="true"] .focus-toggle {
+  background: #255747f5;
+  color: #fffdf1;
+}
+.touch-controls [data-tone="context"] { background: #ffdf94; color: #3e391e; }
+.touch-summary { display: grid; justify-items: start; gap: 7px; }
+.touch-counts {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 12px;
+  gap: 10px;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.touch-counts span { display: flex; gap: 5px; align-items: center; }
+.touch-counts i { color: #a16a3a; font: normal 18px/1 Arial, sans-serif; }
+.touch-counts span + span i { color: #708a91; font-size: 15px; }
+.touch-counts svg { fill: #20857e; width: 19px; height: 19px; }
+.touch-summary small, .touch-hint {
+  background: #183f3deb;
+  color: white;
+  box-shadow: var(--lift);
+  padding: 7px 12px;
+  border-radius: 18px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.touch-summary small { color: #ffedbb; font-size: 11px; padding: 5px 10px; }
+.touch-view { position: absolute; top: 0; right: 88px; }
+.game-shell[data-touch="true"] .focus-toggle { top: var(--top); right: var(--right); bottom: auto; min-width: 80px; }
+.game-shell[data-touch="true"] .parrot-chat-toggle { top: calc(var(--top) + 52px); bottom: auto; right: var(--right); font-size: 13px; }
+.game-shell[data-touch="true"]:is([data-focus="false"], :has(.parrot-chat)) .parrot-chat-toggle { display: none; }
+.touch-hint {
+  position: absolute;
+  width: max-content;
+  max-width: 100%;
+  text-align: center;
+  left: 50%;
+  bottom: calc(var(--pad) + 18px);
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 13px;
+}
+.touch-stick {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--pad);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #fffdf1c9;
+  background: radial-gradient(circle, #193f3fc2, #254a455c);
+  color: #fffdf1f2;
+  box-shadow: var(--lift), inset 0 0 0 5px #fffdf122;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.touch-stick svg { position: absolute; width: 100%; pointer-events: none; }
+.touch-stick span {
+  width: 39%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffffffce;
+  box-shadow: 0 3px 8px #0c302e73, inset 0 -4px 0 #21463821;
+  background: radial-gradient(circle at 50% 35%, #fffef4, #dce6cf);
+  pointer-events: none;
+}
+.touch-actions {
+  position: absolute;
+  bottom: 2px;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(2, clamp(70px, 19vw, 85px));
+  gap: 9px;
+}
+.touch-actions button { min-height: 52px; flex-direction: column; gap: 3px; padding: 5px; font-size: 13px; }
+.touch-actions button:has(svg) { min-height: 66px; border-radius: 28px; }
+.touch-actions [data-tone="context"], .touch-actions button:only-child { grid-column: 1 / -1; min-height: 45px; }
+.touch-actions[data-building="true"] { display: flex; left: 0; justify-content: center; }
+.touch-actions[data-building="true"] button { padding: 6px 10px; max-width: 130px; }
+.game-shell[data-touch="true"] .focus-save-status {
+  left: 50%; transform: translateX(-50%); bottom: auto; top: calc(var(--top) + 102px);
+  width: max-content; max-width: 90%; text-align: center;
+}
+.game-shell[data-touch="true"] .parrot-chat {
+  top: var(--top); right: var(--right); width: min(390px, calc(100% - var(--right) - var(--left)));
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+}
+.game-shell[data-touch="true"] .parrot-chat textarea { font-size: 16px; }
+.game-shell[data-touch="true"] .database-error { max-height: 88%; overflow: auto; top: 50%; }
+
+/* Use one scroll area for all the tools in both orientations. */
+.touch-shade { position: absolute; inset: 0; z-index: 8; background: #102e2e52; touch-action: none; }
+.game-shell[data-touch="true"][data-focus="false"] .island-tools {
+  position: absolute;
+  z-index: 9;
+  top: calc(var(--top) + 52px);
+  right: var(--right);
+  width: min(370px, calc(100% - var(--right) - var(--left)));
+  max-height: calc(100% - var(--top) - 52px - var(--bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 20px;
+  padding: 10px;
+  background: #e5ecde;
+  box-shadow: var(--lift);
+}
+.game-shell[data-touch="true"] .island-tools :is(.right-panel, .coastal-activities) { display: contents; }
+.game-shell[data-touch="true"] .island-tools :is(.language-switch, .time-card, .inventory, .storage-card, .build-card, .camera-panel, .fishing-card, .demo-notice, .recover-player) {
+  position: static; transform: none; max-height: none; overflow: visible;
+  flex-shrink: 0; width: 100%; max-width: none; margin: 0; padding: 10px 12px;
+}
+.game-shell[data-touch="true"] .island-tools :is(button, summary, select) { min-height: 44px; font-size: 14px; touch-action: manipulation; }
+.game-shell[data-touch="true"] .island-tools summary { line-height: 44px; }
+.game-shell[data-touch="true"] .island-tools p { font-size: 13px; line-height: 1.5; }
+.game-shell[data-touch="true"] .island-tools .language-switch { padding: 4px; }
+.game-shell[data-touch="true"] .language-switch button { flex: 1; }
+.game-shell[data-touch="true"] .demo-notice { flex-wrap: wrap; align-items: center; }
+.game-shell[data-touch="true"] .demo-notice span { flex: 1 0 100%; order: 1; }
+.game-shell[data-touch="true"] .demo-notice button { margin-left: auto; }
+.touch-help { margin: 4px 8px; }
+@media (min-width: 510px) and (max-height: 550px) {
+  .game-shell[data-touch="true"] { --pad: 110px; --bottom: max(12px, env(safe-area-inset-bottom)); }
+  .touch-hint { bottom: 0; left: calc(50% - 34px); max-width: calc(100% - 306px); }
+}
+.touch-controls:has(.touch-actions[data-building="true"]) .touch-hint { left: 50%; bottom: 68px; max-width: min(100%, 410px); }
+@media (max-width: 359px) {
+  .game-shell[data-touch="true"] { --left: max(9px, env(safe-area-inset-left)); --right: max(9px, env(safe-area-inset-right)); }
+  .touch-counts { gap: 6px; padding: 0 8px; font-size: 12px; }
+}

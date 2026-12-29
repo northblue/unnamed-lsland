@@ -46,6 +46,9 @@ export function createExplorerModel() {
   mesh(new THREE.CylinderGeometry(0.245,0.25,0.045,48),strap,0,1.595,0,hat);
   // A soft canvas pack with rolled blanket, flap, straps and brass buckle.
   const pack=new THREE.Group();visual.add(pack);
+  const shoulderPerch = new THREE.Object3D();
+  shoulderPerch.position.set(-0.31, 1.035, 0.035);
+  visual.add(shoulderPerch);
   oval(canvas,0,0.82,0.245,0.19,0.235,0.105,pack);
   oval(canvas,0,1.005,0.28,0.185,0.065,0.095,pack);
   const blanket=capsule(strap,0.065,0.24,0,0.61,0.29,pack);blanket.rotation.z=Math.PI/2;
@@ -98,7 +101,7 @@ export function createExplorerModel() {
     oval(maskMaterial,0,-.045,-.23,.105,.021,.235,fin);fins.push(fin);
   }
   let lastTime,wasDiving=false,motion=0,diveMotion=0,swimPhase=0;
-  return {root,
+  return {root, shoulderPerch,
     update(time,{moving=false,diving=false,surfing=false,surfLean=0,fishing=false,jumping=false,carrying=false,shooting=false,reduceMotion=false}={}){
       const dt=lastTime===undefined||wasDiving!==diving?0:Math.min(0.1,Math.max(0,time-lastTime));lastTime=time;wasDiving=diving;
       motion=reduceMotion?0:THREE.MathUtils.lerp(motion,moving?1:0,1-Math.exp(-dt*14));

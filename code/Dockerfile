@@ -21,6 +21,10 @@ COPY prisma ./prisma
 COPY prisma.postgresql.config.mjs ./
 COPY scripts/postgres-cli.mjs ./scripts/postgres-cli.mjs
 COPY src/lib/databaseConfig.js ./src/lib/databaseConfig.js
+COPY scripts/bootstrap-owner.mjs ./scripts/bootstrap-owner.mjs
+COPY src/lib/accountStore.js src/lib/accountDriver.js src/lib/authMode.js src/lib/emailCode.js ./src/lib/
+COPY src/game ./src/game
+RUN ./node_modules/.bin/prisma generate --config prisma.postgresql.config.mjs
 ENV ISLAND_DATABASE_PROVIDER=postgresql
 USER node
 CMD ["node", "scripts/postgres-cli.mjs", "status"]

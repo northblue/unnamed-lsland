@@ -88,11 +88,19 @@ export function createParrotModel() {
     }
   }
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  return {root,update(time,{reduceMotion=false,daylight=1}={}) {
-    const t=reduceMotion?0:time,phase=((t%23)+23)%23,preen=reduceMotion?0:Math.sin(Math.PI*THREE.MathUtils.clamp((phase-14)/4,0,1))**2;
+  return {root,update(time,{reduceMotion=false,daylight=1,chat='idle',flight=0,flightTime=0}={}) {
+    const t=reduceMotion?0:time,phase=((t%23)+23)%23,preen=reduceMotion||chat!=='idle'||flight>0?0:Math.sin(Math.PI*THREE.MathUtils.clamp((phase-14)/4,0,1))**2;
     head.rotation.set(-preen*.52,Math.sin(t*.43)*.20*(1-preen)+preen*1.15,Math.sin(t*.7)*.055+preen*.27);
     body.scale.y=1+(reduceMotion?0:Math.sin(t*1.8)*.008);tail.rotation.z=reduceMotion?0:Math.sin(t*.7)*.025;
-    wings.forEach((w,i)=>{w.rotation.z=(i===0?-1:1)*preen*.10;w.rotation.y=(i===0?1:-1)*preen*.13;});
-    const blink=reduceMotion?1:daylight<.15?.18:((t%4.7)<.13?.12:1);eyes.forEach(e=>{e.scale.y=blink;});jaw.rotation.x=reduceMotion?0:Math.max(0,Math.sin(t*.7)-.9)*.35;
+    const flap = reduceMotion ? 0 : Math.sin(flightTime * 28);
+    body.rotation.x = flight * 0.38;
+    feet.rotation.x = flight * 0.55;
+    wings.forEach((wing, i) => {
+      const side = i === 0 ? -1 : 1;
+      wing.rotation.z = side * (preen * 0.10 + flight * (1.35 + flap * 0.58));
+      wing.rotation.y = -side * preen * 0.13;
+    });
+    const blink=reduceMotion?1:daylight<.15&&chat==='idle'?.18:((t%4.7)<.13?.12:1);eyes.forEach(e=>{e.scale.y=blink;});jaw.rotation.x=reduceMotion?0:chat==='speaking'?-(.04+Math.max(0,Math.sin(t*13))*.17):0;
+    if(chat==='thinking'&&!reduceMotion){head.rotation.z=.12+Math.sin(t*1.2)*.05;head.rotation.y=Math.sin(t*.7)*.08;}
   },dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
 }

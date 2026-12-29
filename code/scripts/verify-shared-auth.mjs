@@ -38,7 +38,11 @@ if (process.argv.includes('--broken')) {
   const root = await call('/');
   assert.equal(root.status, 307); assert.equal(root.headers.location, `${publicOrigin}/login`);
   const loginPage = await call('/login');
-  assert.equal(loginPage.status, 200); assert.match(loginPage.text, /island-password/);
+  assert.equal(loginPage.status, 200);
+  // The client chooses the sign-in form from the server's session response.
+  const session = await call('/api/auth/session');
+  assert.equal(session.status, 200);
+  assert.deepEqual(JSON.parse(session.text), { enabled: true, authenticated: false, mode: 'shared' });
   assert.match(loginPage.text, /href="\/demo"/);
   const demoPage = await call('/demo');
   assert.equal(demoPage.status, 200);

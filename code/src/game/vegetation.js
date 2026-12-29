@@ -49,12 +49,35 @@ export function createVegetation(scene, resources) {
     clusters.castShadow = clusters.receiveShadow = true; crown.add(clusters);
     views.set(tree.id, root); crowns.push({ crown, phase: i * 1.7 });
   }
+  const lifetime = new AbortController();
+  let detail, detailState = 'off';
+  async function setDetailed(enabled) {
+    if (lifetime.signal.aborted || detailState === 'loading') return;
+    if (enabled && !detail) {
+      detailState = 'loading';
+      try {
+        const { createDetailedVegetation } = await import('./detailedVegetation.js');
+        if (lifetime.signal.aborted) return;
+        detail = await createDetailedVegetation(views, lifetime.signal);
+      } catch (error) {
+        if (lifetime.signal.aborted) return;
+        console.warn('Could not load detailed vegetation', error);
+        detailState = 'error';
+        return;
+      }
+    }
+    detail?.setEnabled(enabled);
+    detailState = enabled ? 'on' : 'off';
+  }
   return {
     views,
+    setDetailed,
+    get detailState() { return detailState; },
     perches() { return [...views].filter(([, root]) => root.visible && root.scale.y>0.95).map(([id, root]) => {
       const p=root.userData.perch??{x:0.95,y:1.63,z:0.2};return {id,x:root.position.x+p.x,y:root.position.y+p.y,z:root.position.z+p.z};
     }); },
     update(time, reduceMotion) {
+      if (detailState === 'on') detail.update(time, reduceMotion);
       for (const { crown, phase } of crowns) {
         crown.rotation.z = reduceMotion ? 0 : Math.sin(time * 1.2 + phase) * 0.025 + Math.sin(time * 0.31) * 0.012;
         crown.rotation.x = reduceMotion ? 0 : Math.cos(time * 0.8 + phase) * 0.018;
@@ -64,6 +87,13 @@ export function createVegetation(scene, resources) {
         pivot.rotation.x=reduceMotion?0:Math.cos(time*0.83+phase)*amplitude*0.5;
       }
     },
-    dispose() { group.removeFromParent(); geometries.forEach((geometry) => geometry.dispose()); leafGeometry.dispose(); bark.dispose(); leaves.dispose();palmLeaves.dispose();palmBark.dispose();coconut.dispose(); },
+    dispose() {
+      lifetime.abort();
+      detail?.dispose();
+      group.removeFromParent();
+      group.traverse(object => { if (object.isInstancedMesh) object.dispose(); });
+      geometries.forEach(geometry => geometry.dispose());
+      leafGeometry.dispose(); bark.dispose(); leaves.dispose(); palmLeaves.dispose(); palmBark.dispose(); coconut.dispose();
+    },
   };
 }

@@ -19,8 +19,7 @@ export function createPets(scene, { random = Math.random, modelLoader = typeof w
     });
   }).catch(() => { /* Keep smaller procedural companions if optional assets fail. */ });
   return { root, state,
-    update(dt, buildings = [], resources = [], reduceMotion = false, player = null) {
-      const obstacles=activeObstacles(resources);
+    update(dt, buildings = [], resources = [], reduceMotion = false, player = null, obstacles = activeObstacles(resources)) {
       for(const [i,pet] of state.pets.entries()) {
         if(canWalk(pet.x,pet.z,buildings,obstacles)&&(!player||Math.hypot(pet.x-player.x,pet.z-player.z)>ACTOR_SHAPES[pet.kind].radius+.32))continue;
         let point;

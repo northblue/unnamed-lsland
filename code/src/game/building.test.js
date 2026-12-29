@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHut, HUT, placementError, findBuildSpot } from './building.js';
+import { buildHut, HUT, newHutId, placementError, findBuildSpot } from './building.js';
+import { createIslandState, validateIslandState } from './islandState.js';
 import { createGatheringState } from './gathering.js';
 import { canWalk, ISLAND } from './world.js';
 
 const player = { x: 0, z: 4 };
 const clearSpot = { x: 0, z: 0 };
+
+test('a hut created over LAN HTTP without randomUUID survives save validation', () => {
+  const id = newHutId({ getRandomValues: bytes => bytes.fill(7) });
+  assert.equal(id, 'hut:' + '07'.repeat(16));
+  const state = createIslandState();
+  state.buildings.push({ id, type: 'hut', ...clearSpot });
+  assert.deepEqual(validateIslandState(state).buildings, state.buildings);
+  assert.equal(newHutId({ randomUUID: () => 'existing-format' }), 'hut:existing-format');
+});
 
 test('harvested resources no longer block building, live resources still do', () => {
   const state = { buildings: [] };

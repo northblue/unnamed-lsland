@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "indexId": "8f7b797d462b450395d71237c15faf4da5e51ae80aa4c483c1d034b530b22df0",
+  "corpusHash": "51a753e99012b263f0632a81aa4a24f04daa2dd932de6705e25bb513d18ae026",
+  "model": "bge-m3:latest",
+  "modelDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "dimensions": 1024,
+  "chunks": 10,
+  "nasExecuted": false
+}

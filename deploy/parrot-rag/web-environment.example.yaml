@@ -1,0 +1,11 @@
+# Add ONLY after the new AI/RAG Web release is installed and SQL import passes.
+# Merge into existing services.web.environment; preserve other private settings.
+PARROT_LLM_PROVIDER: ollama
+PARROT_LLM_BASE_URL: 'http://192.168.4.21:11434'
+PARROT_LLM_MODEL: 'qwen3:14b'
+PARROT_RAG_ENABLED: '1'
+PARROT_RAG_STORE: postgresql
+PARROT_EMBED_BASE_URL: 'http://192.168.4.21:11434'
+PARROT_EMBED_MODEL: 'bge-m3:latest'
+# Replace privately with the EXACT existing DATABASE_URL value in the NAS Web project.
+PARROT_RAG_DATABASE_URL: 'COPY_EXISTING_DATABASE_URL_PRIVATELY'

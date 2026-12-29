@@ -1,11 +1,14 @@
 import { checkIslandRequest, requestOrigin } from '../../../../lib/requestAccess';
 import { authSettings, passwordMatches, issueSession, sessionCookie, createLoginLimiter, loginBody } from '../../../../lib/sharedAuth';
+import {authMode} from '../../../../lib/authMode';
+import {createAccountHandlers} from '../../../../lib/accountHandlers';
 
 export const runtime = 'nodejs';
 const limited = createLoginLimiter();
 const headers = { 'Cache-Control': 'private, no-store' };
 
 export async function POST(request) {
+  if(authMode()==='accounts')return createAccountHandlers().login(request);
   if (!checkIslandRequest(request, true)) return Response.json({ error: 'localOnly' }, { status: 403, headers });
   let settings;
   try { settings = authSettings(); if (!settings.enabled) throw new Error(); }

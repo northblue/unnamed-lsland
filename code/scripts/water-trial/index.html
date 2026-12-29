@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Unnamed Island</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin:0; color:#254d46; font:14px/1.4 system-ui,sans-serif; background:#c6e2e1 }
+    canvas { display:block; width:100%; height:100dvh; touch-action:none }
+    header,section { position:fixed; left:50%; transform:translateX(-50%); width:min(624px,96vw);
+      border-radius:22px; background:#fffdf1f5; box-shadow:0 6px 22px #04383925; padding:12px 16px }
+    header,footer,nav { display:flex; align-items:center; gap:8px }
+    header { top:12px; justify-content:space-between }
+    strong { font-size:17px; margin-right:12px }
+    small { font-size:13px }
+    section { bottom:14px; text-align:center }
+    nav button { flex:1; display:grid; padding:8px 0 }
+    button { font:inherit; font-weight:600; border:0; border-radius:12px; background:#e6ebdf;
+      padding:9px 14px; color:inherit; min-height:40px; cursor:pointer }
+    button[aria-pressed=true],#test { background:#2c5e50; color:#fffdf1 }
+    button:disabled { cursor:default }
+    button:enabled:hover { filter:brightness(.95) }
+    span { font-size:12px; font-weight:400; font-variant-numeric:tabular-nums }
+    footer { margin:10px auto 0; justify-content:center; flex-wrap:wrap }
+    .sliders { display:flex; gap:16px; flex:1; min-width:216px; text-align:left }
+    label { flex:1; min-width:0 }
+    input { width:100%; margin:4px 0 0; display:block; accent-color:#2c5e50 }
+    output { float:right; font-size:12px; font-variant-numeric:tabular-nums }
+    p { margin:8px 0 0; font-size:13px }
+    @media(max-width:530px) {
+      header,section { padding:10px; border-radius:16px }
+      header small { display:block }
+      .sliders { flex-basis:100% }
+      button { font-size:13px; padding:7px 10px }
+      p { font-size:12px }
+    }
+  </style>
+</head>
+<body>
+  <canvas></canvas>
+  <header><div><strong></strong><small></small></div><button id="language"></button></header>
+  <section>
+    <nav></nav>
+    <footer hidden>
+      <div class="sliders">
+        <label><span></span><output></output><input id="height" type="range" min="25" max="175" step="5" value="100"></label>
+        <label><span></span><output></output><input id="detail" type="range" min="0" max="100" step="5"></label>
+      </div>
+      <button id="pause"></button><button id="reset"></button><button id="test"></button>
+    </footer>
+    <p role="status"></p>
+  </section>
+  <script type="module" src="./trial.js"></script>
+</body>
+</html>

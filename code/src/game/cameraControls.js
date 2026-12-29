@@ -31,11 +31,61 @@ export function createCameraControls(camera, canvas) {
   function dragEnd() { dragging = false; rememberOrbit(); }
   controls.addEventListener('start', dragStart); controls.addEventListener('end', dragEnd);
 
-  function command(action) {
+  let framingTree = false;
+  // Keep the explorer in reach on a narrow screen without locking the orbit.
+  let explorer = null;
+  function centerExplorer() {
+    target.set(explorer.x, terrainHeight(explorer.x, explorer.z) + 0.6, explorer.z);
+    camera.position.add(offset.copy(target).sub(controls.target));
+    controls.target.copy(target);
+  }
+  function fitTree() {
+    camera.zoom = Math.min(controls.maxZoom, camera.top / 17, camera.right / 14.5);
+    camera.updateProjectionMatrix();
+  }
+  function command(action, tree, position) {
+    framingTree = false;
+    if (action === 'player') {
+      if (following || !position) return;
+      explorer = position;
+      controls.maxZoom = 4.8;
+      controls.reset();
+      centerExplorer();
+      camera.zoom = 3;
+      camera.updateProjectionMatrix();
+      controls.update();
+      return;
+    }
+    if (action === 'christmas') {
+      if (following || !tree) return;
+      explorer = null;
+      framingTree = true;
+      controls.maxZoom = 4.8;
+      controls.target.set(tree.x, terrainHeight(tree.x, tree.z) + 11.8, tree.z);
+      camera.position.copy(controls.target).add(offset.set(19, 10, 31));
+      fitTree();
+      controls.update();
+      return;
+    }
     if (action === 'surf-front' && following) { relativeYaw = 0.55; followPolar = diving ? 1.53 : 1.12; return; }
-    if (action === 'reset') { controls.reset(); return; }
+    if (action === 'reset') {
+      explorer = null;
+      if (!following) controls.maxZoom = 4.8;
+      controls.reset(); return;
+    }
+    if (action === 'grove' && !following) {
+      explorer = null;
+      // Look east across the two coastal trees, with the sea behind them.
+      controls.maxZoom = 9;
+      controls.target.set(16, terrainHeight(16, -2.5) + 1.85, -2.5);
+      camera.position.copy(controls.target).add(offset.set(-34, 21, 3));
+      camera.zoom = Math.min(controls.maxZoom, camera.top / 4.5, camera.right / 5.5);
+      camera.updateProjectionMatrix(); controls.update(); return;
+    }
     const landmark = { parrot: { ...PARROT_PERCH, zoom: 4.8, lift: PARROT_PERCH.height+.3 }, dive: { ...DIVE_STATION, zoom: 3.2, lift: .5 }, surf: { ...SURF_STATION, zoom: 3.2, lift: 0.5 }, lighthouse: { ...LIGHTHOUSE, zoom: 2.8, lift: 2.7 }, court: { ...COURT, zoom: 2.9, lift: 0.8 }, garden: { x: SUNFLOWER.x + 3, z: SUNFLOWER.z, zoom: 3.8, lift: 1.5 } }[action];
     if (landmark) {
+      explorer = null;
+      if (!following) controls.maxZoom = 4.8;
       controls.target.set(landmark.x, terrainHeight(landmark.x, landmark.z) + landmark.lift, landmark.z);
       camera.position.copy(controls.target).add(new THREE.Vector3(23, 28, 31)); camera.zoom = landmark.zoom;
       camera.updateProjectionMatrix(); controls.update(); return;
@@ -56,9 +106,21 @@ export function createCameraControls(camera, canvas) {
     if (['left', 'right', 'top', 'angled', 'side'].includes(action)) rememberOrbit();
   }
   return {
-    update: () => controls.update(),
-    resize: () => { if (following) { camera.zoom = diving ? Math.min(20,camera.top/3.6) : surfCameraZoom(camera.top); camera.updateProjectionMatrix(); } },
+    get trackingPlayer() { return Boolean(explorer); },
+    update() {
+      if (explorer) centerExplorer();
+      controls.update();
+    },
+    resize: () => {
+      if (framingTree) fitTree();
+      if (following) {
+        camera.zoom = diving ? Math.min(20,camera.top/3.6) : surfCameraZoom(camera.top);
+        camera.updateProjectionMatrix();
+      }
+    },
     setSurfFollow(enabled, position, heading = 0, underwater = false) {
+      explorer = null;
+      framingTree = false;
       diving=underwater;controls.maxPolarAngle=underwater?1.8:1.61;
       following = enabled; controls.maxZoom = enabled ? 20 : 4.8;
       if (!enabled) { command('reset'); return; }

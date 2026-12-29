@@ -73,9 +73,11 @@ export function createLoginLimiter() {
   };
 }
 
-export async function loginBody(request) {
-  if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Error('invalidRequest');
+export async function loginBody(request, { allowEmpty = false } = {}) {
+  const json = request.headers.get('content-type')?.startsWith('application/json');
+  if (!json && !allowEmpty) throw new Error('invalidRequest');
   const reader = request.body?.getReader();
+  if (!reader && allowEmpty) return {};
   if (!reader) throw new Error('invalidRequest');
   const chunks = []; let size = 0;
   try {
@@ -86,6 +88,8 @@ export async function loginBody(request) {
       if (size > 2048) { await reader.cancel(); throw new Error('invalidRequest'); }
       chunks.push(value);
     }
+    if (!size && allowEmpty) return {};
+    if (!json) throw new Error('invalidRequest');
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
   } finally { reader.releaseLock(); }
 }

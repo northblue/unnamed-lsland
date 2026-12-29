@@ -13,19 +13,62 @@
 .login-card input { width: 100%; padding: 12px; font: inherit; border: 1px solid #a5bca9; border-radius: 9px; background: white; color: #294e4c; }
 .login-card .login-submit { width: 100%; margin-top: 20px; padding: 13px; color: white; background: #365f50; }
 .login-card button:disabled { opacity: .6; cursor: wait; }
+.login-card #island-code { font-size: 22px; letter-spacing: .28em; text-align: center; font-variant-numeric: tabular-nums; }
+.login-card input[readonly] { background: #eef2e8; }
+.code-options { display: flex; justify-content: space-between; gap: 8px; }
+.code-options button { color: #365f50; background: transparent; min-height: 42px; font-size: 13px; padding: 4px 0; }
+.code-options button:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .login-card .login-note { color: #68817a; font-size: 12px; margin: 20px 0 0; }
+.login-card .preview-mailbox { font-size: 13px; padding: 10px 12px; background: #eaf0e4; border-radius: 8px; overflow-wrap: anywhere; }
 .login-demo { display: block; margin-top: 16px; padding: 11px 14px; border: 1px solid #a5bca9; border-radius: 8px; color: #294e4c; text-align: center; font-size: 14px; font-weight: 600; }
 .login-demo:hover { background: #e7ecdf; }
-.demo-notice { position: absolute; z-index: 8; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(48%, 560px); padding: 9px 12px; border: 1px solid #ddc97c; border-radius: 14px; background: #fff8d9f5; font-size: 12px; }
-.demo-notice p { margin: 0; line-height: 1.45; }
-.demo-notice button { flex-shrink: 0; border: 0; border-radius: 8px; padding: 7px 10px; background: #365f50; color: #fffdf1; font: inherit; cursor: pointer; }
-@media (max-width: 700px) {
-  .demo-notice { top: 63px; left: 12px; right: 12px; width: auto; max-width: none; transform: none; justify-content: space-between; }
-}
 .login-card .login-error { color: #a03e32; font-size: 13px; }
 .login-card :focus-visible { outline: 2px solid #578870; outline-offset: 3px; }
 .auth-controls { margin: 8px 0; font-size: 12px; }
 .auth-controls a { display: block; color: #365f50; padding: 7px 0; }
+.demo-notice { position: absolute; z-index: 8; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(660px, calc(100% - 300px)); padding: 9px 12px; border: 1px solid #ddc97c; border-radius: 14px; background: #fff8d9ed; color: #294e4c; box-shadow: 0 8px 24px #183b3922; font-size: 12px; }
+.demo-notice strong { white-space: nowrap; }
+.demo-notice span { line-height: 1.4; }
+.demo-notice button { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 7px 10px; background: #365f50; color: #fffdf1; font: inherit; cursor: pointer; }
+.login-card label { margin-top: 10px; }
+.members-shell { grid-template-columns: minmax(0, 1fr); }
+.invitation-card { width: min(100%, 680px); font-size: 14px; overflow-wrap: anywhere; }
+.invitation-card header, .member-actions, .invitation-card li, .member-confirm {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+}
+.invitation-card header { justify-content: space-between; }
+.invitation-card a { color: #365f50; text-underline-offset: 3px; }
+.invitation-card h2 { margin: 0; font-size: 18px; }
+.invitation-card p { margin: 8px 0 0; }
+.invitation-card small { display: block; font-size: 12px; line-height: 1.6; color: #526e63; }
+.invitation-card button:where(:not(.login-languages button)) {
+  padding: 9px 14px; min-height: 40px; color: #294e4c; background: #e5ecdf; font-weight: 600;
+}
+.invitation-card button.member-primary { color: #fff; background: #365f50; }
+.invitation-card button:not(:disabled):hover { filter: brightness(.94); }
+.invite-form { margin: 16px 0 24px; padding: 16px; background: #eaf0e4; border-radius: 14px; }
+.member-actions label { margin: 0; font-weight: 600; }
+.member-actions select, .member-actions input { flex: 1 1 135px; min-width: 0; }
+.member-actions select { padding: 10px; color: inherit; font: inherit; border: 1px solid #a5bca9; border-radius: 8px; background: white; }
+.invite-link { border-top: 1px solid #c5d4c5; margin-top: 14px; }
+.invite-link input[readonly] { background: #fffdf1; }
+.invite-link button { border: 1px solid #a5bca9; }
+.invitation-card ul { list-style: none; padding: 0; margin: 12px 0 24px; }
+.invitation-card ul:last-child { margin-bottom: 0; }
+.invitation-card li { border-top: 1px solid #d8e0d6; padding: 12px 0; }
+.member-id { flex: 1 1 130px; }
+.member-role { background: #e7ecdf; padding: 5px 9px; font-size: 13px; border-radius: 8px; }
+.member-role[data-role=owner] { background: #365f50; color: white; }
+.member-role[data-role=advanced] { background: #faeac1; color: #765111; }
+.member-confirm { flex-basis: 100%; justify-content: flex-end; }
+.member-confirm span { flex: 1 1 180px; }
+@media (max-width: 540px) {
+  .members-shell { padding: 12px; }
+  .invitation-card { padding: 20px 16px; }
+  .invitation-card h1 { font-size: 24px; }
+  .member-actions .member-primary { width: 100%; }
+  .member-confirm span { flex-basis: 100%; }
+}
 html, body { margin: 0; width: 100%; height: 100%; }
 body { color: #294e4c; background: #b8cecd; font-family: Arial, 'PingFang SC', sans-serif; }
 .game-shell { position: relative; width: 100%; height: 100svh; min-height: 540px; overflow: hidden; }
@@ -45,6 +88,8 @@ body { color: #294e4c; background: #b8cecd; font-family: Arial, 'PingFang SC', s
 .time-card :focus-visible { outline: 2px solid #578870; outline-offset: 3px; }
 .game-shell[data-night="true"] .title-card, .game-shell[data-night="true"] footer, .game-shell[data-night="true"] .chapter { color: #e4ebf5; }
 @media(max-width: 700px) {
+  .demo-notice { top: 62px; left: 12px; right: 12px; max-width: none; transform: none; align-items: flex-start; }
+  .demo-notice span { flex: 1; }
   .time-card { top: 104px; left: 20px; width: calc(100% - 40px); max-height: calc(100svh - 190px); padding: 5px 12px; }
   .time-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -109,6 +154,9 @@ footer { position: absolute; bottom: 23px; left: 42px; right: 42px; display: fle
 .build-card .build-hint { font-size: 11px; }
 .camera-panel { position: absolute; right: 42px; bottom: 68px; width: 235px; padding: 13px; background: #fffdf1eb; border-radius: 14px; }
 .camera-panel p { color: #68817a; font-size: 10px; line-height: 1.5; margin: 8px 0 0; }
+.parrot-actions { border-top: 1px solid #d5e0d1; margin-top: 10px; padding-top: 10px; font-size: 12px; }
+.parrot-actions p { margin: 4px 0 8px; }
+.parrot-actions button:disabled { opacity: .55; cursor: default; }
 .camera-panel button, .build-card button { font: inherit; font-size: 12px; border: 0; border-radius: 7px; padding: 9px 10px; cursor: pointer; }
 .camera-panel button { color: #294e4c; background: #e8eddf; }
 .camera-panel button:focus-visible, .build-card button:focus-visible { outline: 2px solid #294e4c; outline-offset: 2px; }
@@ -143,6 +191,48 @@ footer { position: absolute; bottom: 23px; left: 42px; right: 42px; display: fle
 .fishing-card button { width: 100%; padding: 8px 6px; background: #365f50; color: #fffdf1; border: 0; border-radius: 7px; cursor: pointer; font: inherit; font-size: 12px; }
 .fishing-card button:disabled { opacity: .5; cursor: wait; }
 .fishing-card .fish-cast-nearby { margin-top: 6px; background: #e8eddf; color: #294e4c; }
+.grove-views { display: flex; gap: 6px; }
+.christmas-preview {
+  position: absolute; z-index: 8; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; white-space: nowrap;
+  background: #fffdf1f5; border: 1px solid #ecd394; border-radius: 15px; box-shadow: 0 4px 18px #183b3926;
+}
+.christmas-preview button {
+  min-height: 40px; padding: 8px 14px; background: #365f50; color: #fffdf1;
+  font: inherit; font-size: 13px; border: 0; border-radius: 10px; cursor: pointer;
+}
+.christmas-preview button:last-child { background: #e8eddf; color: #294e4c; }
+.game-shell:has(.christmas-preview) .focus-toggle { top: 18px; right: 18px; bottom: auto; }
+.game-shell:has(.christmas-preview) .recover-player { bottom: 18px; }
+@media (max-width: 900px) {
+  .game-shell:has(.christmas-preview) .demo-notice { top: 10px; left: 10px; right: 10px; max-width: none; transform: none; }
+  .game-shell:has(.christmas-preview) .focus-toggle { top: auto; bottom: 14px; right: 10px; }
+  .game-shell:has(.christmas-preview) .recover-player { bottom: 14px; left: 10px; }
+  .christmas-preview { bottom: 70px; }
+}
+.grove-preview {
+  position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 8;
+  width: max-content; max-width: calc(100% - 32px); padding: 12px 14px; border-radius: 16px;
+  display: flex; gap: 10px; align-items: center; color: #294e4c; background: #fffdf1f5;
+  box-shadow: 0 4px 18px #183b3926; font-size: 13px;
+}
+.grove-preview a { font-weight: bold; color: inherit; text-underline-offset: 3px; }
+.grove-preview span { display: block; margin-top: 5px; line-height: 1.4; }
+.grove-preview button {
+  flex-shrink: 0; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 10px;
+  cursor: pointer; background: #365f50; color: #fffdf1; font: inherit;
+}
+.grove-preview button:disabled { opacity: .55; cursor: wait; }
+.grove-preview button:last-child { background: #e8eddf; color: #294e4c; }
+@media (max-width: 800px) {
+  .grove-preview { bottom: calc(110px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .grove-preview div { flex: 1 1 100%; }
+  .grove-preview button { flex: 1; }
+}
+@media (max-height: 510px) {
+  .grove-preview { bottom: 12px; width: max-content; flex-wrap: nowrap; padding: 6px; }
+  .grove-preview div { display: none; }
+}
 .fishing-card p { font-size: 11px; line-height: 1.6; margin: 8px 0; }
 .fishing-card small { display: block; color: #60776f; font-size: 10px; line-height: 1.5; margin-top: 8px; }
 .fish-basket { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 10px; }
@@ -217,7 +307,8 @@ footer { position: absolute; bottom: 23px; left: 42px; right: 42px; display: fle
 .focus-toggle[aria-pressed="true"] { background: #365f50ed; color: #fffdf1; }
 .focus-toggle:focus-visible { outline: 3px solid #b38b40; outline-offset: 3px; }
 .game-shell[data-focus="true"] { min-height: 0; }
-.game-shell[data-focus="true"] > :is(.title-card, .language-switch, .time-card, .right-panel, .chapter, .guide, footer) { display: none; }
+.island-tools { display: contents; }
+.game-shell[data-focus="true"] > :is(.title-card, .island-tools, .chapter, .guide, footer) { display: none; }
 .focus-save-status { position: absolute; z-index: 8; left: max(20px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 185px); margin: 0; padding: 8px 12px; border-radius: 10px; background: #fffdf1ed; color: #8c4c2d; font-size: 12px; line-height: 1.5; pointer-events: none; }
 .basketball-card { position: absolute; z-index: 8; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(390px, calc(100% - 32px)); padding: 12px 16px; border: 1px solid #ffffffbc; border-radius: 14px; color: #294e4c; background: #fffdf1ed; box-shadow: 0 4px 18px #183b391a; font-size: 12px; }
 .basketball-card > span { float: right; }
@@ -239,3 +330,24 @@ footer { position: absolute; bottom: 23px; left: 42px; right: 42px; display: fle
 
 .dive-controls { margin-top:8px; }
 .dive-card button[aria-pressed="true"] { background:#365f50;color:#fffdf1; }
+
+.parrot-chat-toggle {position:absolute;z-index:10;right:20px;bottom:24px;min-height:44px;padding:10px 16px;border:1px solid #8ba28e;border-radius:12px;background:#fffdf1ed;color:#294e4c;cursor:pointer;}
+.parrot-chat {position:absolute;z-index:25;right:20px;top:100px;width:min(380px,calc(100% - 32px));max-height:calc(100svh - 180px);display:flex;flex-direction:column;padding:16px;border:1px solid #ffffffba;border-radius:16px;background:#fffdf1f5;color:#294e4c;box-shadow:0 10px 35px #173e3b2b;font-size:13px;}
+.parrot-chat header {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.parrot-chat-log [role=alert] a {display:block;width:fit-content;margin-top:6px;color:#365f50;font-weight:600;text-underline-offset:3px;}
+.parrot-chat h2 {font-size:17px;margin:0;}.parrot-chat button {min-height:44px;padding:8px 14px;border:1px solid #9bb2a6;border-radius:9px;background:#eef1df;color:#294e4c;cursor:pointer;}.parrot-chat button:disabled{opacity:.5;cursor:default;}
+.parrot-chat-note {font-size:11px;color:#687f75;margin:5px 0 10px;}.parrot-chat-log {min-height:120px;max-height:40svh;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;line-height:1.65;}.parrot-chat-log p {padding:10px 12px;border-radius:12px;background:#e8eee2;margin:0 12px 10px 0;overflow-wrap:anywhere;}.parrot-chat-log p[data-role=user]{background:#dae8e0;margin:0 0 10px 12px;}.parrot-chat-log strong{display:block;font-size:11px;opacity:.7;}.parrot-chat-log small{display:block;margin-top:6px;font-size:10px;color:#52685d;}.parrot-chat-log [role=alert]{color:#8a4f38;}
+.parrot-chat form {display:grid;gap:8px;margin-top:12px;}.parrot-chat textarea {box-sizing:border-box;width:100%;resize:vertical;max-height:120px;min-height:64px;font:inherit;padding:10px;border:1px solid #a8b9ad;border-radius:9px;background:#fffef5;color:#294e4c;}.parrot-chat form>div{display:flex;gap:8px;}.parrot-chat form>div button:first-child{background:#365f50;color:#fffdf1;flex:1;}
+@media(max-width:700px){.parrot-chat-toggle{bottom:70px;right:max(20px,env(safe-area-inset-right));}.parrot-chat{right:16px;top:16px;max-height:calc(100svh - 145px);}.parrot-chat-log{max-height:35svh;}}
+
+.parrot-chat {overflow-y:auto;overscroll-behavior:contain;}
+.parrot-reply-mode {margin-bottom:12px;}
+.parrot-reply-mode [role="group"] {display:flex;align-items:center;gap:4px;}
+.parrot-reply-mode span {margin-right:auto;font-weight:600;}
+.parrot-reply-mode button {padding:6px 12px;min-height:38px;font:inherit;font-weight:600;}
+.parrot-reply-mode button[aria-pressed="true"] {background:#365f50;border-color:#365f50;color:#fffdf1;}
+.parrot-reply-mode small {display:block;margin-top:6px;font-size:11px;line-height:1.5;color:#52685d;}
+.parrot-chat .parrot-voice {display:block;margin-top:8px;}
+.parrot-chat .parrot-voice button {background:#365f50;color:#fffdf1;border:0;min-height:44px;font-size:13px;}
+.parrot-voice button span {font-size:11px;margin-right:5px;}
+.parrot-chat .parrot-voice small {font-size:11px;line-height:1.4;}

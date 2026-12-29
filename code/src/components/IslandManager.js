@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { createGatheringState } from '../game/gathering';
-import { findBuildSpot, HUT } from '../game/building';
+import { findBuildSpot, HUT, newHutId } from '../game/building';
 import { validateIslandState } from '../game/islandState';
 import { ISLAND } from '../game/world';
 
@@ -23,7 +23,7 @@ export default function IslandManager({ initial, text, onSave, onClose }) {
       for (const node of inventory.resources) node.remaining = state.resources.find((r) => r.id === node.id).remaining;
       const spot = findBuildSpot({ buildings: state.buildings.map((b) => ({ ...b, halfX: HUT.halfX, halfZ: HUT.halfZ })) }, inventory, { x: 100, z: 100 });
       if (!spot) throw new Error('noSpace');
-      update('buildings', [...state.buildings, { id: `hut:${crypto.randomUUID()}`, type: 'hut', ...spot }]);
+      update('buildings', [...state.buildings, { id: newHutId(), type: 'hut', ...spot }]);
       setError(null);
     } catch (error) { setError(error.message); }
   }

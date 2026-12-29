@@ -18,6 +18,7 @@ export function placementError(state, inventory, position, player) {
   const heights = [-HUT.halfX, 0, HUT.halfX].flatMap((dx) => [-HUT.halfZ, 0, HUT.halfZ].map((dz) => terrainHeight(x + dx, z + dz)));
   if (Math.max(...heights) - Math.min(...heights) > 0.35) return 'slope';
   const obstacles = inventory.resources ? activeObstacles(inventory.resources) : OBSTACLES;
+  if (state.fixtures?.some(o => circleIntersectsBox(o, position, HUT.halfX, HUT.halfZ))) return 'obstacle';
   if (obstacles.some((o) => circleIntersectsBox(o, position, HUT.halfX, HUT.halfZ))) return 'obstacle';
   if (state.buildings.some((b) => Math.abs(b.x - x) <= b.halfX + HUT.halfX + 0.1 && Math.abs(b.z - z) <= b.halfZ + HUT.halfZ + 0.1)) return 'building';
   if (circleIntersectsBox({ ...player, radius: PLAYER_RADIUS + 0.1 }, position, HUT.halfX, HUT.halfZ)) return 'player';
@@ -40,10 +41,18 @@ export function findBuildSpot(state, inventory, player) {
   return best;
 }
 
+// A phone visiting a LAN address over HTTP may not expose randomUUID.
+// Hut IDs only identify objects in a save, never accounts or sessions.
+export function newHutId(source = globalThis.crypto) {
+  if (source.randomUUID) return `hut:${source.randomUUID()}`;
+  const bytes = source.getRandomValues(new Uint8Array(16));
+  return 'hut:' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export function buildHut(state, inventory, position, player) {
   const error = placementError(state, inventory, position, player);
   if (error) return { error };
-  const building = { id: `hut:${crypto.randomUUID()}`, x: position.x, z: position.z, halfX: HUT.halfX, halfZ: HUT.halfZ };
+  const building = { id: newHutId(), x: position.x, z: position.z, halfX: HUT.halfX, halfZ: HUT.halfZ };
   inventory.wood -= HUT.wood;
   inventory.stone -= HUT.stone;
   state.buildings.push(building);

@@ -66,11 +66,23 @@ test('login body enforces JSON and a small streaming size limit', async () => {
   await assert.rejects(loginBody(request('x'.repeat(2049))));
   await assert.rejects(loginBody(request('{bad-json}')));
   await assert.rejects(loginBody(new Request('http://localhost', { method: 'POST', body: '{}' })));
+  await assert.rejects(loginBody(request('')));
+  assert.deepEqual(await loginBody(request(''), {allowEmpty:true}), {});
+  await assert.rejects(loginBody(new Request('http://localhost', { method:'POST', body:'{}' }), {allowEmpty:true}));
 });
 
 test('login and session recovery messages have matching Chinese and English keys', () => {
+  for (const locale of [messages.zh, messages.en]) {
+    assert.ok(locale.sessionExpired && locale.status.loadError && locale.loadHelp);
+    assert.ok(locale.emailLogin.previewLocal && locale.emailLogin.previewTemporary);
+    assert.ok(locale.emailLogin.previewSend && locale.emailLogin.previewSent);
+  }
+  assert.deepEqual(Object.keys(messages.zh.emailLogin).sort(), Object.keys(messages.en.emailLogin).sort());
   assert.deepEqual(Object.keys(messages.zh.auth).sort(), Object.keys(messages.en.auth).sort());
   assert.deepEqual(Object.keys(messages.zh.auth.errors).sort(), Object.keys(messages.en.auth.errors).sort());
+  assert.deepEqual(Object.keys(messages.zh.auth.roles).sort(), Object.keys(messages.en.auth.roles).sort());
+  assert.deepEqual(Object.keys(messages.zh.accounts).sort(), Object.keys(messages.en.accounts).sort());
+  assert.deepEqual(Object.keys(messages.zh.accounts.errors).sort(), Object.keys(messages.en.accounts.errors).sort());
   for (const code of ['authenticationRequired', 'authUnavailable']) {
     assert.ok(messages.zh.storageErrors[code] && messages.en.storageErrors[code]);
   }

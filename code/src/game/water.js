@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { waterNormalPixels } from './waterDetail.js';
 import { createWaterReflection } from './waterReflection.js';
 import { createSplashes } from './splashes.js';
 import { isOpenWater, rippleHeight, MAX_SPLASHES, RIPPLE_LIFETIME } from './waterInteraction.js';
@@ -13,7 +14,10 @@ const SURFACE_Y = -0.12;
 const BOTTOM_Y = -2.7;
 
 // Visual scenery only. Walkable land and construction boundaries stay in world.js.
-export function createWater(scene, renderer) {
+export function createWater(scene, renderer, {
+  sampleWave, segmentsAround = 128, ringsAcross = 24, waveLighting = false,
+  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'),
+} = {}) {
   const group = new THREE.Group();
   group.name = 'island-water-diorama';
   scene.add(group);
@@ -27,25 +31,12 @@ export function createWater(scene, renderer) {
   }
 
   // A small seamless normal texture creates broad, gentle highlights, not geometry waves.
-  const size = 128;
-  const pixels = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = x / size * Math.PI * 2;
-      const v = y / size * Math.PI * 2;
-      const dx = Math.cos(u * 3 + v * 2) * 0.27 + Math.cos(u * 5 - v * 3) * 0.12;
-      const dy = Math.cos(u * 3 + v * 2) * 0.18 - Math.cos(u * 5 - v * 3) * 0.07;
-      const normal = new THREE.Vector3(-dx, -dy, 1).normalize();
-      const i = (y * size + x) * 4;
-      pixels[i] = (normal.x * 0.5 + 0.5) * 255;
-      pixels[i + 1] = (normal.y * 0.5 + 0.5) * 255;
-      pixels[i + 2] = normal.z * 255;
-      pixels[i + 3] = 255;
-    }
-  }
-  const normalMap = new THREE.DataTexture(pixels, size, size);
+  const size = 256;
+  const normalMap = new THREE.DataTexture(waterNormalPixels(size), size, size);
   normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
-  normalMap.magFilter = normalMap.minFilter = THREE.LinearFilter;
+  normalMap.magFilter = THREE.LinearFilter;
+  normalMap.minFilter = THREE.LinearMipmapLinearFilter;
+  normalMap.generateMipmaps = true;
   normalMap.repeat.set(3, 3);
   normalMap.needsUpdate = true;
 
@@ -53,12 +44,12 @@ export function createWater(scene, renderer) {
     color: '#128b91', transmission: 0, transparent: true, opacity: 0.54,
     depthWrite: false, roughness: 0.28, metalness: 0, clearcoat: 0.08,
   });
-  const reflection = createWaterReflection(new THREE.RingGeometry(0, RADIUS, 128, 24), normalMap);
+  const reflection = createWaterReflection(new THREE.RingGeometry(0, RADIUS, segmentsAround, ringsAcross), normalMap, waveLighting);
   const surface = reflection.surface; surface.position.y = SURFACE_Y; group.add(surface);
   surface.rotation.x = -Math.PI / 2;
   const underside=add(new THREE.RingGeometry(0,RADIUS,128),new THREE.MeshStandardMaterial({color:'#4faeb4',transparent:true,opacity:.3,side:THREE.BackSide,depthWrite:false,normalMap,normalScale:new THREE.Vector2(.15,.15)}),0,SURFACE_Y-.01);
   underside.rotation.x=-Math.PI/2;underside.userData.skipWaterReflection=true;
-  const wall = add(new THREE.CylinderGeometry(RADIUS, RADIUS, SURFACE_Y - BOTTOM_Y, 128, 4, true),
+  const wall = add(new THREE.CylinderGeometry(RADIUS, RADIUS, SURFACE_Y - BOTTOM_Y, segmentsAround, 4, true),
     sideMaterial, 0, (SURFACE_Y + BOTTOM_Y) / 2);
   wall.userData.skipWaterReflection = true;
 
@@ -68,13 +59,15 @@ export function createWater(scene, renderer) {
   let currentTime = 0;
   const surfaceBase = surface.geometry.attributes.position.array.slice();
   const wallBase = wall.geometry.attributes.position.array.slice();
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function deform(x, z, time) {
     const shore = Math.sqrt((x / ISLAND.x) ** 2 + (z / ISLAND.z) ** 2);
     const envelope = THREE.MathUtils.smoothstep(shore, 1, 1.5);
     const { x: jx, z: jz } = jelly.state;
     const radius = Math.hypot(x, z);
-    const breeze = Math.sin(x * 0.7 + z * 0.4 - time * 1.2) * 0.045 + Math.sin(z * 1.2 - time * 1.7) * 0.025;
+    // The preview swaps only the incident waves. Keep shoreline falloff, splashes
+    // and the height sampled by floating objects in the same coordinate system.
+    const breeze = sampleWave?.(x, z, time) ??
+      (Math.sin(x * 0.7 + z * 0.4 - time * 1.2) * 0.045 + Math.sin(z * 1.2 - time * 1.7) * 0.025);
     return envelope * (breeze + rippleHeight(x, z, time, splashes) + (x / RADIUS * jx + z / RADIUS * jz) * 0.85 +
       Math.sin(radius * 1.4 - time * 8) * Math.hypot(jx, jz) * 0.16);
   }
@@ -94,8 +87,10 @@ export function createWater(scene, renderer) {
       const angle = col / segments * Math.PI * 2;
       const p = shelfPoint(angle, t);
       positions.push(p.x, p.y, p.z);
-      const pattern = Math.sin(p.x * 2.7 + Math.sin(p.z * 1.5)) * Math.sin(p.z * 2.4 + Math.cos(p.x));
-      color.copy(shallow).lerp(deep, t * 0.85).multiplyScalar(0.96 + pattern * 0.055);
+      // Keep sand patches broader than the shelf triangles under the float.
+      const pattern = Math.sin(p.x * .48 + p.z * .27 + Math.sin(p.z * .39)) * .6
+        + Math.cos(p.z * .58 - p.x * .31 + Math.cos(p.x * .44)) * .4;
+      color.copy(shallow).lerp(deep, t * 0.85).multiplyScalar(0.96 + pattern * 0.035);
       colors.push(color.r, color.g, color.b);
       if (row < rings && col < segments) {
         const a = row * (segments + 1) + col;
@@ -141,6 +136,7 @@ export function createWater(scene, renderer) {
   }
   return {
     getFish: () => marineLife.getFish(),
+    setSurfaceDetail: reflection.setSurfaceDetail,
     takeFish: (id) => marineLife.takeFish(id),
     splashAt,
     surfaceHeight: (x, z) => SURFACE_Y + (reduceMotion.matches ? 0 : deform(x, z, currentTime)),

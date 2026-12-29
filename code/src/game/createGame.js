@@ -5,19 +5,22 @@ import { createIslandPhysics } from './islandPhysics.js';
 export { initIslandPhysics } from './islandPhysics.js';
 import { isPlayerTrapped, safeRecoveryPosition } from './playerRecovery.js';
 import { createCameraControls } from './cameraControls.js';
+import { movement, nearbyAction } from './playerInput.js';
 import { createBuildSelection } from './buildSelection.js';
 import { isTap } from './waterInteraction.js';
 import { createIslandState, validateIslandState } from './islandState.js';
 import { createWater } from './water.js';
 import { createDayClock, localHour, solarPositionAt } from './dayCycle.js';
 import { createJumpState, startJump, stepJump } from './jump.js';
-import { createBasketballState, canPickUpBall, toggleBall, shootBall, stepBasketball, basketballHud, HOOP } from './basketball.js';
-import { createDiveState, nearDiveStation, startDive, endDive, stepDive, changeDiveDepth, toggleDiveAuto, diveHud } from './diving.js';
+import { createBasketballState, toggleBall, shootBall, stepBasketball, basketballHud, HOOP } from './basketball.js';
+import { createDiveState, startDive, endDive, stepDive, changeDiveDepth, toggleDiveAuto, diveHud } from './diving.js';
 import { createDiveView } from './diveView.js';
-import { createSurfState, startSurf, endSurf, stepSurf, surfHud, nearSurfStation, surfWaveHeight } from './surfing.js';
+import { createSurfState, startSurf, endSurf, stepSurf, surfHud, surfWaveHeight } from './surfing.js';
 import { createSurfView } from './surfView.js';
 import { createOrbitWaves } from './orbitWaves.js';
 import { createSky } from './sky.js';
+import { christmasSite } from './christmasSite.js';
+import { createChristmasTree } from './christmasTree.js';
 import { createClouds } from './clouds.js';
 import { createSkyVolume } from './skyVolume.js';
 import { createFishingState, startCast, stepFishing, landFish, isNearShore, CAST_RANGE } from './fishing.js';
@@ -39,10 +42,11 @@ import { transferPondFish } from './pond.js';
 import { createAmbience } from './ambience.js';
 import { createGatheringState, findNearbyResource, gatherResource, stepTreeGrowth, resourceSnapshot, treeCovered, TREE_GROW_SECONDS } from './gathering.js';
 
-export function createGame(container, onHudChange = () => {}, initialState = createIslandState(), onSnapshot = () => {}) {
+export function createGame(container, onHudChange = () => {}, initialState = createIslandState(), onSnapshot = () => {}, {onParrotClick=()=>{}}={}) {
   const initial = validateIslandState(initialState);
   let islandName = initial.name;
-  let paused = false;
+  let paused = false, inputBlocked=false;
+  let touchControls = false;
   let nextSnapshotAt = 0;
   let lastSnapshotSignature = JSON.stringify(initial);
   const buildingViews = new Map();
@@ -55,7 +59,11 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   const surfing = createSurfState();
   const diving=createDiveState();let diveFollow=true;
   let surfFollow = true;
-  const construction = { buildings: [] };
+  const construction = { buildings: [], fixtures: [] };
+  let christmasTree;
+  function gameObstacles() {
+    return activeObstacles(gathering.resources).concat(construction.fixtures);
+  }
   let buildingMode = false;
   let buildNoticeUntil = 0;
   const scene = new THREE.Scene();
@@ -148,7 +156,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     pointerOnCanvas = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
   }
-  function updateGhost() {
+  function updateGhost(pinSelection = false) {
     let candidate = null;
     if (buildingMode && pointerOnCanvas) {
       camera.updateMatrixWorld();
@@ -156,6 +164,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
       const hit = raycaster.intersectObject(terrain.surface, false)[0];
       if (hit) candidate = { x: hit.point.x, z: hit.point.z };
     }
+    if (pinSelection) buildSelection.recommend(candidate);
     placement = buildSelection.update(candidate);
     placementReason = placementError(construction, gathering, placement, player.position);
     ghost.visible = buildingMode && Boolean(placement);
@@ -180,21 +189,24 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     container.focus({ preventScroll: true });
   }
   function cancelFishing() { Object.assign(fishing, createFishingState()); }
+  function landCamera(view) {
+    cameraControls.command(touchControls ? 'player' : view, null, player.position);
+  }
   function recoverPlayer() {
     if (paused) return false;
-    const point=safeRecoveryPosition(construction.buildings,activeObstacles(gathering.resources));
+    const point=safeRecoveryPosition(construction.buildings,gameObstacles());
     if(!point)return false;
     if(surfing.active||diving.active){Object.assign(surfing,createSurfState());Object.assign(diving,createDiveState());cameraControls.setSurfFollow(false);}
     if(basketball.phase==='held')toggleBall(basketball,player.position);
     cancelFishing();Object.assign(jump,createJumpState());setBuilding(false);clear();
-    player.position.set(point.x,terrainHeight(point.x,point.z),point.z);physics.place('player',player.position);cameraControls.command('reset');
+    player.position.set(point.x,terrainHeight(point.x,point.z),point.z);physics.place('player',player.position);landCamera('reset');
     nextSnapshotAt=0;container.focus({preventScroll:true});return true;
   }
   function toggleDiving(){
     if(paused||buildingMode||surfing.active||['waiting','caught'].includes(fishing.phase))return;
     if(diving.active){
-      const shore=endDive(diving,construction.buildings,activeObstacles(gathering.resources));
-      if(shore){cameraControls.setSurfFollow(false);player.position.set(shore.x,terrainHeight(shore.x,shore.z),shore.z);physics.place('player',player.position);cameraControls.command('dive');}
+      const shore=endDive(diving,construction.buildings,gameObstacles());
+      if(shore){cameraControls.setSurfFollow(false);player.position.set(shore.x,terrainHeight(shore.x,shore.z),shore.z);physics.place('player',player.position);landCamera('dive');}
     }else if(startDive(diving,player.position)){
       if(basketball.phase==='held')toggleBall(basketball,player.position);cancelFishing();Object.assign(jump,createJumpState());
       player.position.copy(diving.position);physics.place('player',player.position,false);cameraControls.setSurfFollow(diveFollow,player.position,diving.heading,true);
@@ -206,8 +218,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     if(diving.active)return;
     if (paused || buildingMode || ['waiting', 'caught'].includes(fishing.phase)) return;
     if (surfing.active) {
-      const shore = endSurf(surfing, construction.buildings, activeObstacles(gathering.resources));
-      if (shore) { cameraControls.setSurfFollow(false); player.position.set(shore.x, terrainHeight(shore.x, shore.z), shore.z); cameraControls.command('surf'); }
+      const shore = endSurf(surfing, construction.buildings, gameObstacles());
+      if (shore) { cameraControls.setSurfFollow(false); player.position.set(shore.x, terrainHeight(shore.x, shore.z), shore.z); landCamera('surf'); }
     } else if (startSurf(surfing, player.position, { waveTime: swellTime })) {
       if (basketball.phase === 'held') toggleBall(basketball, player.position);
       cancelFishing(); Object.assign(jump, createJumpState()); cameraControls.command('surf');
@@ -230,7 +242,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   function shootBasketball() {
     if (surfing.active||diving.active) return;
     if (paused || buildingMode || ['waiting', 'caught'].includes(fishing.phase)) return;
-    if (shootBall(basketball, player.position, { moving: [...accepted].some(key => keys.has(key)), airborne: !jump.grounded })) {
+    const { x, z } = movement(keys, stick);
+    if (shootBall(basketball, player.position, { moving: Boolean(x || z), airborne: !jump.grounded })) {
       cancelFishing(); player.rotation.y = Math.atan2(player.position.x - HOOP.x, player.position.z - HOOP.z);
     }
     container.focus({ preventScroll: true });
@@ -259,17 +272,19 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     castFishing(nearby[Math.floor(Math.random() * nearby.length)]);
   }
   function pointerdown(event) {
-    if (paused) return;
+    if (paused || inputBlocked) return;
+    // A second finger starts an orbit/zoom gesture, never a tap on the island.
+    if (event.isPrimary === false || pointerDown) { pointercancel(); return; }
     trackPointer(event);
     dragPoint = { x: event.clientX, y: event.clientY };
     container.focus({ preventScroll: true });
     if (event.button === 0) {
-      if (buildingMode) buildSelection.beginManual();
+      if (buildingMode && !touchControls && event.pointerType !== 'touch') buildSelection.beginManual();
       pointerDown = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
     }
   }
   function pointerup(event) {
-    if (paused) return;
+    if (paused || inputBlocked) return;
     dragPoint = null;
     const down = pointerDown;
     pointerDown = null;
@@ -277,8 +292,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     trackPointer(event);
     if (!pointerOnCanvas) return;
     if (buildingMode) {
-      updateGhost();
-      confirmBuild();
+      if (touchControls || event.pointerType === 'touch') updateGhost(true);
+      else confirmBuild();
     } else {
       camera.updateMatrixWorld();
       raycaster.setFromCamera(pointer, camera);
@@ -287,6 +302,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         const point = water.hitPoint(raycaster);
         castFishing(point);
       } else {
+        if(parrot.hit(raycaster)){onParrotClick();return;}
         const driftId = driftView.hit(raycaster);
         if(driftId!==null)salvage(driftId); else water.splash(raycaster);
       }
@@ -346,7 +362,6 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     if(reward){salvageNotice=reward;salvageNoticeUntil=performance.now()+2200;nextSnapshotAt=0;}
   }
   const vegetation = createVegetation(scene, [...gathering.resources, ...SCENERY_TREES]);
-  const parrot = createParrotView(scene);
   const birds = createBirds(scene, () => [...terrain.perches, ...vegetation.perches()]);
   const shoreWaves = createShoreWaves(scene);
   const resourceViews = new Map();
@@ -365,6 +380,12 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   marker.rotation.x = -Math.PI / 2;
   marker.visible = false;
   scene.add(marker);
+  const playerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.47, 0.56, 32),
+    new THREE.MeshBasicMaterial({ color: '#aaffef', side: THREE.DoubleSide, depthWrite: false }),
+  );
+  playerRing.rotation.x = -Math.PI / 2;
+  scene.add(playerRing);
   for (const resource of gathering.resources.filter((node) => node.type === 'stone')) {
     const { x, z, radius } = resource;
     const standing = new THREE.Group();
@@ -395,6 +416,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
 
   const playerModel = createExplorerModel();
   const player = playerModel.root;
+  const parrot = createParrotView(scene, playerModel.shoulderPerch);
+  const canLandOnShoulder = () => jump.grounded && !surfing.active && !diving.active;
   player.position.set(SPAWN.x, 0.52, SPAWN.z);
   scene.add(player);
   physics.addActor('player','player',player.position);
@@ -427,30 +450,54 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     }
     buildingViews.clear();
     construction.buildings = state.buildings.map((building) => ({ ...building, halfX: HUT.halfX, halfZ: HUT.halfZ }));
+    construction.fixtures = christmasSite(construction.buildings);
+    christmasTree?.dispose();
+    christmasTree = construction.fixtures.length ? createChristmasTree(construction.fixtures) : null;
+    if (christmasTree) scene.add(christmasTree.root);
     for (const building of construction.buildings) {
       buildingViews.set(building.id, createHut(building.x, building.z));
       for (const resource of gathering.resources) {
         if (resource.remaining === 0 && Math.abs(resource.x - building.x) <= HUT.halfX + resource.radius && Math.abs(resource.z - building.z) <= HUT.halfZ + resource.radius) resourceViews.get(resource.id).depleted.visible = false;
       }
     }
-    const trapped=isPlayerTrapped(state.player,construction.buildings,activeObstacles(gathering.resources));
-    const recovered=trapped?safeRecoveryPosition(construction.buildings,activeObstacles(gathering.resources)):null;
+    const obstacles = gameObstacles();
+    const trapped=isPlayerTrapped(state.player,construction.buildings,obstacles);
+    const recovered=trapped?safeRecoveryPosition(construction.buildings,obstacles):null;
     const restored=recovered??state.player;
     player.position.set(restored.x,terrainHeight(restored.x,restored.z),restored.z);
-    physics.syncStatics(construction.buildings,activeObstacles(gathering.resources));physics.place('player',player.position);
+    physics.syncStatics(construction.buildings,obstacles);physics.place('player',player.position);
     Object.assign(jump, createJumpState());
     setBuilding(false);
     lastSnapshotSignature = JSON.stringify(recovered ? state : getSnapshot());
   }
   const keys = new Set();
-  let pendingInteractions = 0;
+  const pendingInteractions = [];
+  let stick = { x: 0, z: 0 };
+  function canAct() {
+    return !paused && !inputBlocked && !buildingMode && !['waiting', 'caught'].includes(fishing.phase);
+  }
+  function jumpPlayer() {
+    if (canAct() && !surfing.active && !diving.active) startJump(jump);
+  }
+  function interact(expectedAction) {
+    if (canAct()) pendingInteractions.push(expectedAction);
+  }
+  function activityState(target) {
+    return {
+      diving: { ...diveHud(diving, player.position), follow: diveFollow },
+      surfing: { ...surfHud(surfing, player.position), follow: surfFollow },
+      basketball: surfing.active || diving.active ? { visible: false } : basketballHud(basketball, player.position),
+      supplies: { nearby: nearbyDriftwood(drifting, player.position)?.kind ?? null },
+      target: !buildingMode && target ? { id: target.id, type: target.type, remaining: target.remaining } : null,
+    };
+  }
   let feedbackUntil = 0;
   let collectedType = null;
   let feedbackSequence = 0;
   let lastHud = '';
   const accepted = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
   function keydown(e) {
-    if (paused) return;
+    if (paused||inputBlocked) return;
     if (e.code === 'Escape' && buildingMode) { e.preventDefault(); setBuilding(false); return; }
     if (e.target?.closest?.('input, textarea, select, button, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (diving.active && e.code === 'Escape') { e.preventDefault();toggleDiving();return; }
@@ -459,7 +506,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     if (e.code === 'KeyG') { e.preventDefault(); if (!e.repeat) shootBasketball(); return; }
     if (e.code === 'Space') {
       e.preventDefault();
-      if (!surfing.active && !diving.active && !e.repeat && !keys.has(e.code) && !buildingMode && !['waiting', 'caught'].includes(fishing.phase)) startJump(jump);
+      if (!e.repeat && !keys.has(e.code)) jumpPlayer();
       keys.add(e.code); return;
     }
     if (e.code === 'Escape' && fishing.phase !== 'idle') { e.preventDefault(); cancelFishing(); return; }
@@ -468,12 +515,12 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     if (buildingMode) return;
     if (e.code === 'KeyE') {
       e.preventDefault();
-      if (!e.repeat && !keys.has(e.code)) pendingInteractions += 1;
+      if (!e.repeat && !keys.has(e.code)) interact();
       keys.add(e.code);
     } else if (accepted.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   }
   function keyup(e) { keys.delete(e.code); }
-  function clear() { keys.clear(); pendingInteractions = 0; pointercancel(); }
+  function clear() { keys.clear(); stick = { x: 0, z: 0 }; pendingInteractions.length = 0; pointercancel(); }
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', keyup);
   window.addEventListener('blur', clear);
@@ -522,15 +569,15 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
       skyVolume.update(cycle.daylight);
       lighthouse.update(waterTime, cycle.daylight, reduceMotion.matches);
       landmarks.update(waterTime, reduceMotion.matches, cycle, dt);
-      physics.syncStatics(construction.buildings,activeObstacles(gathering.resources));
+      const obstacles = gameObstacles();
+      physics.syncStatics(construction.buildings,obstacles);
       physics.place('player',player.position,!surfing.active&&!diving.active);
-      pets.update(paused ? 0 : dt, construction.buildings, gathering.resources, reduceMotion.matches, surfing.active||diving.active?null:player.position);
+      pets.update(paused ? 0 : dt, construction.buildings, gathering.resources, reduceMotion.matches, surfing.active||diving.active?null:player.position, obstacles);
       coastalLife.update(waterTime, reduceMotion.matches);
       waterTime += dt; if (!paused) swellTime += dt;
       water.update(waterTime, dt);
       vegetation.update(waterTime, reduceMotion.matches);
       birds.update(waterTime, cycle.daylight, reduceMotion.matches);
-      parrot.update(swellTime,cycle.daylight,reduceMotion.matches);
       shoreWaves.update(waterTime, cycle.daylight, reduceMotion.matches);
       orbitWaves.update(swellTime, cycle.daylight, reduceMotion.matches);
       ambience.update(waterTime, cycle.daylight);
@@ -561,14 +608,13 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
       forward.y = 0;
       forward.normalize();
       right.crossVectors(forward, camera.up).normalize();
-      const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-      const z = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
+      const { x, z } = movement(keys, stick);
       const length = Math.hypot(x, z);
       const walking = length && !surfing.active && !diving.active && !buildingMode && !paused && !['waiting', 'caught'].includes(fishing.phase);
       let desiredX=0,desiredZ=0;
       if (walking) {
-        const dx = (right.x * x + forward.x * z) / length;
-        const dz = (right.z * x + forward.z * z) / length;
+        const dx = (right.x * x + forward.x * z) / Math.max(1, length);
+        const dz = (right.z * x + forward.z * z) / Math.max(1, length);
         desiredX=dx*dt*4;desiredZ=dz*dt*4;
         player.rotation.y = Math.atan2(-dx, -dz);
         elapsed += dt;
@@ -587,19 +633,21 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         player.position.set(next.x,next.y,next.z);
         if(!moved){desiredX=desiredZ=0;}
       }
+      christmasTree?.update(waterTime, cycle.daylight, reduceMotion.matches, player.position);
       surfView.update(surfing, swellTime, water.surfaceHeight, reduceMotion.matches);diveView.update(diving,reduceMotion.matches);
       playerModel.update(diving.active?diving.time:waterTime,{moving:diving.active?diving.moving:Boolean(desiredX||desiredZ),diving:diving.active,surfing:surfing.active,surfLean:surfing.lean,jumping:!jump.grounded,carrying:basketball.phase==='held',shooting:basketball.time<basketball.releaseUntil,fishing:fishing.phase!=='idle',reduceMotion:reduceMotion.matches});
       stepBasketball(basketball, paused ? 0 : dt, player.position, { heading: player.rotation.y, moving: Boolean(walking), airborne: !jump.grounded });
       landmarks.ball.position.set(basketball.ball.x, basketball.ball.y, basketball.ball.z);
       if (!paused && basketball.phase !== 'ground' && !reduceMotion.matches) landmarks.ball.rotation.z += dt * 4;
       fishingView.update(fishing, player.position, waterTime, water.surfaceHeight, reduceMotion.matches, playerModel.gripPosition());
-      while (pendingInteractions > 0) {
-        pendingInteractions -= 1;
-        if(diving.active||nearDiveStation(player.position)){toggleDiving();continue;}
-        if (surfing.active || nearSurfStation(player.position)) { toggleSurfing(); continue; }
-        if (basketball.phase === 'held' || canPickUpBall(basketball, player.position)) { toggleBasketball(); continue; }
-        const drift=nearbyDriftwood(drifting,player.position);
-        if(drift){salvage(drift.id);continue;}
+      while (pendingInteractions.length) {
+        const expected = pendingInteractions.shift();
+        const action = nearbyAction(activityState(findNearbyResource(gathering, player.position)));
+        if (!action || (expected && expected !== action)) continue;
+        if (action === 'dive') { toggleDiving(); continue; }
+        if (action === 'surf') { toggleSurfing(); continue; }
+        if (action === 'pickup' || action === 'drop') { toggleBasketball(); continue; }
+        if (action === 'salvage') { salvage(); continue; }
         const result = gatherResource(gathering, player.position);
         if (result) {
           nextSnapshotAt = 0;
@@ -613,6 +661,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         }
       }
       const target = findNearbyResource(gathering, player.position);
+      playerRing.visible = touchControls && !diving.active && !surfing.active && !buildingMode;
+      if (playerRing.visible) playerRing.position.set(player.position.x, player.position.y - jump.height + 0.025, player.position.z);
       marker.visible = !diving.active && !surfing.active && !buildingMode && fishing.phase === 'idle' && Boolean(target);
       if (target) {
         marker.position.set(target.x, terrainHeight(target.x, target.z) + 0.015, target.z);
@@ -623,12 +673,15 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         const age = (now - view.hitAt) / 1000;
         view.standing.rotation.z = age < 0.4 ? Math.sin(age * 40) * 0.06 * (1 - age / 0.4) : 0;
       }
+      parrot.update(swellTime, cycle.daylight, reduceMotion.matches, paused ? 0 : dt, canLandOnShoulder());
       updateGhost();
+      const activities = activityState(target);
       const hud = {
-        diving:{...diveHud(diving,player.position),follow:diveFollow},
-        surfing: { ...surfHud(surfing, player.position), follow: surfFollow },
-        basketball: surfing.active||diving.active ? { visible: false } : basketballHud(basketball, player.position),
-        supplies: { nearby: nearbyDriftwood(drifting,player.position)?.kind ?? null,
+        ...activities,
+        trackingPlayer: cameraControls.trackingPlayer,
+        vegetation: vegetation.detailState,
+        parrot: { status: parrot.status(), canLand: canLandOnShoulder() },
+        supplies: { ...activities.supplies,
           notice: now<salvageNoticeUntil ? salvageNotice : null,
           growing: gathering.resources.filter(r=>r.type==='wood' && r.remaining===0 && !treeCovered(r,construction.buildings)).length },
         islandName, pond: { ...pond },
@@ -640,7 +693,6 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         built: now < buildNoticeUntil,
         wood: gathering.wood,
         stone: gathering.stone,
-        target: !buildingMode && target ? { id: target.id, type: target.type, remaining: target.remaining } : null,
         collected: now < feedbackUntil ? collectedType : null,
         feedbackSequence,
         allDepleted: gathering.resources.every((resource) => resource.remaining === 0),
@@ -668,10 +720,20 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
 
   return {
     toggleDiving,toggleDiveCamera,changeDiveDepth:amount=>changeDiveDepth(diving,amount),toggleDiveAuto:()=>toggleDiveAuto(diving),
+    setInputBlocked: value => { inputBlocked = !!value; clear(); },
+    setStick: value => { if (!value || canAct()) stick = value ?? { x: 0, z: 0 }; },
+    jump: jumpPlayer, interact,
+    setParrotActivity:activity=>parrot.setActivity(activity),
+    directParrot(destination) {
+      if (paused || inputBlocked) return;
+      parrot.command(destination, canLandOnShoulder());
+      container.focus({ preventScroll: true });
+    },
     recoverPlayer, toggleSurfCamera, toggleSurfing, toggleBasketball, shootBasketball,
     setAmbience: (enabled) => ambience.setEnabled(enabled),
     setLanguage:language=>sky.setLanguage(language),
     setTimePreview: (hour) => dayClock.setPreview(hour),
+    setDetailedVegetation: vegetation.setDetailed,
     setDayLength: (minutes) => dayClock.setDayLength(minutes, localHour()),
     toggleFishing,
     collectSupplies: () => salvage(),
@@ -687,7 +749,14 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     setBuilding,
     confirmBuild,
     suggestBuild: () => { buildSelection.recommend(findBuildSpot(construction, gathering, player.position)); container.focus({ preventScroll: true }); },
-    cameraCommand: (action) => { cameraControls.command(action); container.focus({ preventScroll: true }); },
+    setTouchControls(enabled) {
+      if (touchControls === enabled) return;
+      touchControls = enabled;
+      clear();
+      if (enabled && !surfing.active && !diving.active) landCamera('reset');
+      if (!enabled && cameraControls.trackingPlayer) cameraControls.command('reset');
+    },
+    cameraCommand: (action) => { cameraControls.command(action, construction.fixtures[0], player.position); container.focus({ preventScroll: true }); },
     dispose() {
     renderer.setAnimationLoop(null);
     observer.disconnect();
@@ -705,6 +774,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     shoreWaves.dispose();
     ambience.dispose();
     fishingView.dispose();
+    christmasTree?.dispose();
     clouds.dispose();
     skyVolume.dispose();
     sky.dispose();
@@ -721,6 +791,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     document.removeEventListener('visibilitychange', visibilitychange);
     scene.traverse((object) => object.geometry?.dispose());
     marker.material.dispose();
+    playerRing.material.dispose();
     ghostMaterial.dispose();
     materials.forEach((value) => value.dispose());
     renderer.dispose();

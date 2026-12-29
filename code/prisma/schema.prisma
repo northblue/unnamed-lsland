@@ -8,12 +8,22 @@ datasource db {
 
 // Initial persistence model, not a completed authentication system.
 model User {
-  id        String     @id @default(cuid())
-  name      String?
-  email     String?    @unique
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  saves     GameSave[]
+  id              String       @id @default(cuid())
+  name            String?
+  email           String?      @unique
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  saves           GameSave[]
+  username        String?      @unique
+  displayUsername String?
+  emailVerified   Boolean      @default(false)
+  image           String?
+  role            String       @default("member")
+  disabled        Boolean      @default(false)
+  sessions        Session[]
+  accounts        Account[]
+  island          Island?
+  invitations     Invitation[]
 }
 
 model GameSave {
@@ -29,17 +39,88 @@ model GameSave {
 }
 
 model Island {
-  id            String     @id
-  name          String     @default("无名岛")
-  wood          Int        @default(0)
-  stone         Int        @default(0)
-  playerX       Float      @default(0)
-  playerZ       Float      @default(4)
+  ownerId       String?  @unique
+  owner         User?    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  id            String   @id
+  name          String   @default("无名岛")
+  wood          Int      @default(0)
+  stone         Int      @default(0)
+  playerX       Float    @default(0)
+  playerZ       Float    @default(4)
   resourceState Json
-  revision      Int        @default(0)
-  updatedAt     DateTime   @updatedAt
+  revision      Int      @default(0)
+  updatedAt     DateTime @updatedAt
   // Save inventory and buildings in one atomic update, without interactive transactions.
   buildings     Json
-  catches       Json       @default("{}")
-  pond          Json       @default("{}")
+  catches       Json     @default("{}")
+  pond          Json     @default("{}")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Invitation {
+  id          String   @id
+  role        String   @default("member")
+  tokenHash   String   @unique
+  createdBy   String
+  creator     User     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  expiresAtMs Float
+  createdAt   DateTime @default(now())
+  revoked     Boolean  @default(false)
+  usedBy      String?
+  usedAtMs    Float?
+}
+
+model AuthSetup {
+  id        String @id
+  creatorId String
+}
+
+model AuthAttempt {
+  id        String @id
+  count     Int
+  resetAtMs Float
 }
