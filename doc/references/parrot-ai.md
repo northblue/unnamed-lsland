@@ -1,6 +1,6 @@
 # 鹦鹉聊天与模型连接 / Parrot chat and model connection
 
-更新于 2026-12-29。本地已接通 Mac Ollama，聊天功能尚未发布到 NAS。
+更新于 2026-12-31。正式站已发布短答和岛名识别，采用共享登录，配置 NAS Ollama 的 qwen3.5:2b 和内置玩法提示。本机 3109 使用独立账号、Mac Ollama 与本地知识检索。测试范围见[开发进度](../progress.md)。
 
 ## 当前体验
 
