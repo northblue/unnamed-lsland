@@ -40,3 +40,49 @@ test('Ollama concurrency is bounded and cancellation releases its slot',async()=
  const controller=new AbortController(),request=new Request(make(),{signal:controller.signal}),first=service.POST(request);await startedPromise;
  assert.equal((await service.POST(make())).status,429);controller.abort();assert.equal((await first).status,499);assert.equal((await service.POST(make())).status,200);
 });
+
+test('the current island beats an old reply, with no retrieval or generation for exact name questions', async () => {
+  const api = createParrotHandlers({
+    env: () => ({ ...env, PARROT_RAG_ENABLED: '1' }),
+    retrieve: async () => assert.fail('no guide needed for a name'),
+    fetchImpl: async () => assert.fail('no inference needed for a name'),
+  });
+  const prior = [{role:'user',content:'这是哪里？'}, {role:'assistant',content:'这里是无名岛。'}];
+  for (const [language, content, islandName] of [
+    ['zh','我们的小岛现在叫什么名字？','星河湾'],
+    ['zh','你还记得我的岛名吗？','海风 $& 岛'],
+    ['en','What’s our island called now?', 'Blue Cove'],
+  ]) {
+    const data = {language, messages:[...prior,{role:'user',content}], context:{islandName}};
+    const result = await (await api.POST(make(data))).json();
+    assert.ok(result.reply.includes(islandName));
+    assert.ok(!result.reply.includes('无名岛'));
+    assert.equal(result.sources, undefined);
+  }
+});
+
+test('name is bounded user data and excluded from embedding queries and system roles', async () => {
+  const question = '你喜欢我们的岛名吗？为什么？';
+  const islandName = '星河湾 "小岛"';
+  for (const invalid of [null, {}, ' ', 'a'.repeat(41), 'a\nb', 'abc\u202E']) {
+    const turn = parrotMessages({...body,context:{islandName:invalid}});
+    assert.equal(turn.at(-1).content, body.messages[0].content);
+    assert.doesNotMatch(turn[0].content,/Unnamed Island/);
+  }
+  for (const rag of [false,true]) {
+    let sent, query;
+    const api = createParrotHandlers({
+      env: () => ({...env,PARROT_RAG_ENABLED:rag?'1':'0'}),
+      retrieve: async text => {query=text;return [{id:'activities',title:'玩法',text:'无名岛可以钓鱼。'}];},
+      fetchImpl: async (url, options) => {sent=JSON.parse(options.body);return success();},
+    });
+    const input = {...body,context:{islandName},messages:[{role:'user',content:question}]};
+    assert.equal((await api.POST(make(input))).status,200);
+    assert.equal(query,rag ? question : undefined);
+    assert.deepEqual(JSON.parse(sent.messages.at(-1).content),{islandName,question});
+    for (const m of sent.messages.filter(m=>m.role==='system')) assert.doesNotMatch(m.content,/星河湾|无名岛|Unnamed Island/);
+    assert.equal(sent.think,false);
+    assert.equal(sent.options.num_predict,96);
+    assert.equal(sent.keep_alive,'15m');
+  }
+});

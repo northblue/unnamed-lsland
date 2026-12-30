@@ -77,3 +77,22 @@ test('stream timeout and cancellation release the same concurrency slot as legac
   const timed=service(hang,{timeoutMs:10});
   await assert.rejects(readChatResponse(await timed.POST(request()),()=>{}),/aiTimeout/);
 });
+
+test('instant name reply streams once, respects login, and retains optional owner playback', async () => {
+  const env = () => ({...config, ISLAND_AUTH_MODE:'accounts', ISLAND_ACCOUNT_SECRET:'s'.repeat(32),
+    PARROT_VOICE_ENABLED:'1', ELEVENLABS_API_KEY:'fake-key', ELEVENLABS_VOICE_ID:'testVoice'});
+  let signedIn = false;
+  const api = service(async()=>assert.fail('no upstream call'),{
+    env, session:async()=>signedIn ? {ok:true,user:{role:'owner',id:'test-owner'}} : {ok:false,status:401,error:'authenticationRequired'},
+  });
+  const ask = () => new Request(request(),{body:JSON.stringify({
+    language:'en',messages:[{role:'user',content:'What is the name of this island?'}],context:{islandName:'Moon Bay'},
+  })});
+  assert.equal((await api.POST(ask())).status,401);
+  signedIn = true;
+  const deltas = [];
+  const answer = await readChatResponse(await api.POST(ask()), part=>deltas.push(part));
+  assert.deepEqual(deltas,['Our island is called “Moon Bay”!']);
+  assert.equal(answer.reply,deltas[0]);
+  assert.ok(answer.voiceKey && answer.speech);
+});

@@ -400,7 +400,12 @@ export default function IslandGame({ isDemo = false }) {
     <div className="gather-feedback" role="status">
       {hud.built ? <span>{text.built}</span> : hud.collected && <span key={hud.feedbackSequence}>{text.collected[hud.collected]}</span>}
     </div>
-    {!isDemo && status==='ready'&&<><button className="parrot-chat-toggle" type="button" disabled={!!manager||openingManager} onClick={openParrot}>{text.parrotChat.open}</button><ParrotChat open={chatOpen&&!manager} language={language} context={{wood:hud.wood,stone:hud.stone,buildings:hud.buildings,phase:hud.time?.phase}} onClose={closeParrot} onActivity={parrotActivity}/></>}
+    {!isDemo && status === 'ready' && <>
+      <button className="parrot-chat-toggle" type="button" disabled={!!manager || openingManager} onClick={openParrot}>{text.parrotChat.open}</button>
+      <ParrotChat open={chatOpen && !manager} language={language}
+        context={{islandName: displayName, wood: hud.wood, stone: hud.stone, buildings: hud.buildings, phase: hud.time?.phase}}
+        onClose={closeParrot} onActivity={parrotActivity}/>
+    </>}
     {!touch && recover}
     {!touch && status === 'ready' && (hud.diving?.active || hud.diving?.nearby) && <section className="basketball-card dive-card" aria-label={text.diving.title}>
       <strong>{text.diving.title}</strong>{hud.diving.active && <span>{text.diving.depth.replace('{depth}', hud.diving.depth.toFixed(1))}</span>}

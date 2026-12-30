@@ -3,7 +3,14 @@ import { jsonLines } from './jsonLines.js';
 // Provider metadata and thinking tokens never enter the player-facing stream.
 // Add another adapter here to support a different LLM protocol without changing the parrot.
 const adapters={ollama:async(config,messages,{signal,fetchImpl,onDelta})=>{
-  const response=await fetchImpl(config.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:config.model,messages,stream:!!onDelta,think:false,keep_alive:'5m',options:{temperature:.7,num_predict:200,num_ctx:4096}}),signal,redirect:'error',cache:'no-store'});
+  // Keep the small chat model warm between activities. Even non-streaming calls use quick replies.
+  const response = await fetchImpl(config.url, {
+    method:'POST', headers:{'Content-Type':'application/json'}, signal, redirect:'error', cache:'no-store',
+    body: JSON.stringify({
+      model:config.model, messages, stream:!!onDelta, think:false, keep_alive:'15m',
+      options:{temperature:0.4, num_predict:96, num_ctx:4096},
+    }),
+  });
   if(!response.ok){await response.body?.cancel();throw new Error(response.status===404?'aiModelMissing':'aiUnavailable');}
   if (onDelta) {
     let reply = '';
