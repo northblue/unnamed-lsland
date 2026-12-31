@@ -12,6 +12,11 @@ export function proxy(request) {
   const https = publicHttpsRedirect(request);
   if (https) return NextResponse.redirect(https, 308);
   let mode;try{mode=authMode();}catch{return NextResponse.json({error:'authUnavailable'},{status:503,headers});}
+  if (path === '/api/demo/parrot/chat') {
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   const publicDemo = ['/demo', '/water-preview', '/water-preview/icon.svg'].includes(path) ||
     path.startsWith('/models/') || path.startsWith('/textures/');
   if (publicDemo) {

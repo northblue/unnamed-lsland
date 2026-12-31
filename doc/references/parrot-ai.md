@@ -10,6 +10,10 @@
 
 ![本机 Ollama 实际回答](../screenshots/landmarks/parrot-ollama-chat.png)
 
+## 访客文字聊天 / Guest text chat
+
+在 `/demo` 点击鹦鹉或「与鹦鹉聊天」。手机上先收起工具菜单。访客请求使用独立的 `/api/demo/parrot/chat`，不携带会员凭据，响应只包含文字，不提供朗读。NAS 上的访客与会员共用 Ollama，分开计算短时频率，无每日文字次数限制。详见[权限与服务器资源](../users-and-permissions-plan.md#5-鹦鹉与服务器资源)。
+
 ## 鹦鹉朗读 / Voice playback
 
 开启语音后，管理员和高级用户默认使用「语音和文字 / Voice + text」。每条新回复完整显示后自动朗读一次。普通用户仍需点击「听鹦鹉说 / Listen」，公开试玩没有朗读入口。升级为高级用户后重新打开聊天即可获取新设置。
@@ -97,7 +101,7 @@ node scripts/preview-accounts.mjs . --port=3181 --email --chat
 node scripts/verify-accounts-http.mjs --port=3181 --inbox=/path/to/inbox.txt --chat
 ```
 
-验收脚本默认检查匿名、过期及已注销的会话不能访问聊天和语音。加上 `--chat` 后还会用已登录的受邀账号连续询问中文钓鱼与英文潜水问题，记录首段文字和完成时间，检查流式文字、回复语言、引用主题以及存档是否保持不变。回答内容的准确性仍需人工确认。
+验收脚本默认检查匿名、过期及已注销的会话不能访问会员聊天和语音。加上 `--chat` 后还会用已登录的受邀账号连续询问中文钓鱼与英文潜水问题，记录首段文字和完成时间，检查流式文字、回复语言、引用主题以及存档是否保持不变。回答内容的准确性仍需人工确认。
 
 ### 早期测试记录
 

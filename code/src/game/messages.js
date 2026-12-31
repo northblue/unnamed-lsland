@@ -97,6 +97,13 @@ export const messages = {
       supplies: '在海边打捞木板和物资箱，补充木材和石料。', choose: '轻点空地选址，再确认建造。',
     },
     demo: { title: '公开试玩', guestLink: '无需登录，直接试玩', progress: '试玩进度只保留在当前页面，刷新后会恢复样板岛。', reset: '重新开始' },
+    demoChat: {
+      note: '访客文字聊天，刷新后清空对话。',
+      tip: '想钓鱼的话，走到海边点「开始钓鱼」，再点鱼群前方的水面。',
+      errors: {
+        demoDisabled: '试玩聊天暂时关闭，你仍然可以在岛上探索。',
+      },
+    },
     parrotFlight: { title: '鹦鹉伙伴', call: '飞到肩上', return: '回到树枝', tree: '鹦鹉在树枝上休息。', shoulder: '鹦鹉停在你肩上。', toShoulder: '鹦鹉正在飞向你。', toTree: '鹦鹉正在飞回树枝。', onLand: '站稳在岸上后可以呼唤鹦鹉。' },
     auth: { username:'用户名', accountPassword:'个人密码', accountIntro:'登录自己的账号，继续你独立的小岛。', accountNote:'账号由邀请创建，每位玩家拥有自己的存档。', manageInvites:'成员与邀请', roles:{owner:'管理员',advanced:'高级用户',member:'普通用户'}, title: '登录无名岛 · Unnamed Island', heading: '欢迎回到无名岛', intro: '输入岛主提供的共享密码，一起继续这座岛的故事。', password: '共享密码', enter: '进入小岛', entering: '正在验证…', logout: '保存并退出登录', leaving: '正在保存并退出…', relogin: '在新标签页重新登录', language: '界面语言', zhLabel: '中文', enLabel: 'English', note: '登录可保持 7 天。这是一座家人共用的小岛。', errors: { invalidCredentials:'用户名或密码不正确。', secureConnectionRequired:'请通过 HTTPS 小岛地址登录。', invalidPassword: '密码不正确，请再试一次。', rateLimited: '尝试次数较多，请稍等一分钟再试。', authUnavailable: '登录暂时不可用，请联系岛主检查访问设置。', invalidRequest: '登录请求无效，请重新输入密码。', localOnly: '请使用岛主提供的小岛地址。', logoutSave: '退出前保存未成功，请先检查保存状态再重试。' } },
     constellations: { names: { cassiopeia: '仙后座', orion: '猎户座', crux: '南十字座' }, note: '星座为艺术化排布，非实时星图。' },
@@ -297,6 +304,13 @@ export const messages = {
       supplies: 'Collect planks and crates on the shore for wood and stone.', choose: 'Tap a clear spot, then confirm to build.',
     },
     demo: { title: 'Public demo', guestLink: 'Try the island as a guest', progress: 'Demo progress stays in this page only. Refresh to restore the sample island.', reset: 'Start over' },
+    demoChat: {
+      note: 'Guest text chat. Refreshing clears the conversation.',
+      tip: 'To catch a fish, walk to the shore, tap Fish, then tap the water just ahead of a school of fish.',
+      errors: {
+        demoDisabled: 'Guest chat is off for now. You can still explore the island.',
+      },
+    },
     parrotFlight: { title: 'Parrot companion', call: 'Fly to my shoulder', return: 'Return to the branch', tree: 'The parrot is resting on its branch.', shoulder: 'The parrot is perched on your shoulder.', toShoulder: 'The parrot is flying to you.', toTree: 'The parrot is flying back to its branch.', onLand: 'Stand on dry land to call your parrot.' },
     auth: { username:'Username', accountPassword:'Personal password', accountIntro:'Sign in to continue your own island.', accountNote:'Accounts are invitation-only. Each player has a separate save.', manageInvites:'Members & invites', roles:{owner:'Administrator',advanced:'Advanced member',member:'Member'}, title: 'Sign in · Unnamed Island', heading: 'Welcome to your island', intro: 'Enter the shared password from your host to continue the island story together.', password: 'Shared password', enter: 'Enter the island', entering: 'Checking…', logout: 'Save and sign out', leaving: 'Saving and signing out…', relogin: 'Sign in again in a new tab', language: 'Language', zhLabel: '中文', enLabel: 'English', note: 'Stay signed in for 7 days. Your family shares this island.', errors: { invalidCredentials:'Incorrect username or password.', secureConnectionRequired:'Sign in using the HTTPS island address.', invalidPassword: 'Incorrect password. Please try again.', rateLimited: 'Too many attempts. Please wait a minute and try again.', authUnavailable: 'Sign-in is unavailable. Ask your host to check the access settings.', invalidRequest: 'Invalid sign-in request. Enter the password again.', localOnly: 'Use the island address provided by your host.', logoutSave: 'Your save did not finish. Check the save status before signing out.' } },
     constellations: { names: { cassiopeia: 'Cassiopeia', orion: 'Orion', crux: 'Southern Cross' }, note: 'Artistic constellations, not a live sky map.' },

@@ -48,6 +48,12 @@ if (process.argv.includes('--broken')) {
   assert.equal(demoPage.status, 200);
   assert.match(demoPage.text, /公开试玩/);
   assert.doesNotMatch(demoPage.text, /管理岛屿/);
+  const chat = await call('/api/demo/parrot/chat');
+  assert.equal(chat.status, 200);
+  assert.deepEqual(JSON.parse(chat.text), {ready:false}); // CI has no model
+  assert.match(chat.headers['cache-control'], /no-store/);
+  assert.equal((await call('/api/parrot/chat')).status, 401);
+  assert.equal((await call('/api/parrot/speech',{method:'POST',data:{}})).status, 401);
   assert.equal((await call('/textures/oil-sun-v1.png')).status, 200);
   for (const path of ['/api/island', '/api/health']) assert.equal((await call(path)).status, 401);
   assert.equal((await call('/api/island', { method: 'PUT', data: {} })).status, 401);

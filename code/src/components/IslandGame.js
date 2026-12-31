@@ -129,7 +129,7 @@ export default function IslandGame({ isDemo = false }) {
         if (disposed) return;
         game = createGame(container.current, setHud, state, (snapshot) => {
           if (!isDemo && !offline) storage.save(snapshot).catch(() => {});
-        }, { onParrotClick: isDemo ? undefined : openParrot });
+        }, { onParrotClick: openParrot });
         gameRef.current = game;
         const query = new URLSearchParams(window.location.search);
         if (isDemo && query.get('christmas') === '1') {
@@ -400,9 +400,9 @@ export default function IslandGame({ isDemo = false }) {
     <div className="gather-feedback" role="status">
       {hud.built ? <span>{text.built}</span> : hud.collected && <span key={hud.feedbackSequence}>{text.collected[hud.collected]}</span>}
     </div>
-    {!isDemo && status === 'ready' && <>
+    {status === 'ready' && <>
       <button className="parrot-chat-toggle" type="button" disabled={!!manager || openingManager} onClick={openParrot}>{text.parrotChat.open}</button>
-      <ParrotChat open={chatOpen && !manager} language={language}
+      <ParrotChat key={isDemo ? 'guest' : 'member'} isDemo={isDemo} open={chatOpen && !manager} language={language}
         context={{islandName: displayName, wood: hud.wood, stone: hud.stone, buildings: hud.buildings, phase: hud.time?.phase}}
         onClose={closeParrot} onActivity={parrotActivity}/>
     </>}

@@ -14,7 +14,7 @@
 node --env-file=.env.local scripts/preview-accounts.mjs . --email --local-owner --port=3109 --chat
 ```
 
-这里的 `--chat` 会为已登录玩家开启鹦鹉文字聊天。中英文共用同一个 Ollama 服务，按页面右上角的语言选择回复。聊天模型和地址取自 `.env.local` 的 `PARROT_LLM_MODEL`、`PARROT_LLM_BASE_URL`，预览的玩法检索使用本机 Ollama 的 `bge-m3:latest` 与随应用打包的索引。省略 `--chat` 会关闭两个语言的聊天。`/demo` 仍不提供 AI 聊天。
+这里的 `--chat` 会为已登录玩家和 [试玩访客](http://127.0.0.1:3109/demo) 开启鹦鹉文字聊天。中英文共用同一个 Ollama 服务，按页面右上角的语言选择回复。聊天模型和地址取自 `.env.local` 的 `PARROT_LLM_MODEL`、`PARROT_LLM_BASE_URL`，预览的玩法检索使用本机 Ollama 的 `bge-m3:latest` 与随应用打包的索引。省略 `--chat` 会关闭两个语言的聊天。试玩聊天不登录、不存档、不提供朗读。可设 `PARROT_DEMO_CHAT_ENABLED=0` 单独关闭访客聊天。
 
 聊天会边生成边显示。服务端配置 `PARROT_VOICE_ENABLED=1`、`ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID` 并重启个人预览后，[鹦鹉朗读](../doc/references/parrot-ai.md#鹦鹉朗读--voice-playback)才可用。管理员和高级用户默认自动朗读新回复，聊天窗口可切换到「仅文字」。普通用户仍需点按朗读。生成音频会将该条回复发给 ElevenLabs，同页重播复用已有音频。
 

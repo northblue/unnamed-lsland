@@ -17,7 +17,7 @@
 | [小岛独立容器与镜像发布](nas-island-container.md) | Dockerfile、GHCR 手动发布、绿联独立项目与未验证步骤 |
 | [无名岛 NAS 首次部署计划](unnamed-island-nas-plan.md) | 当前代码差距、现有存档迁移、Compose / Tunnel 分阶段落地 |
 | [NAS 发布规范建议稿](nas-deployment-standard.md) | Mac → CI 镜像 → UGREEN Compose / Tunnel，应用与模型服务分开；尚未落地 |
-| [用户与权限方案](users-and-permissions-plan.md) | 正式站已迁移原岛并提供 `/demo`。目前沿用共享登录，邮箱邀请待配置，访客 AI 待实现 |
+| [用户与权限方案](users-and-permissions-plan.md) | 正式站已迁移原岛并提供 `/demo`。目前沿用共享登录，邮箱邀请待配置，访客可与鹦鹉文字聊天 |
 | [当前规划](development-plan.md) | 已确认方案、玩法数值、模块边界和后续范围 |
 | [长期路线图](world-roadmap.md) | 从可生活的小岛到共同探索的星球，含世界引擎与地理研究 |
 | [开发进度](progress.md) | 当前完成度、验证证据、限制和阶段历史 |

@@ -47,11 +47,20 @@ HUD: ${JSON.stringify(context)}`;
   return [{role:'system',content:instruction},...history];
 }
 
-export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Date.now,timeoutMs=60000,retrieve=retrieveKnowledge,session=requestSession}={}) {
-  let active=0,attempts=[];
+// The two route modules may be bundled separately in the NAS Node server.
+export function parrotSlot() {
+  return globalThis.unnamedIslandParrotSlot ??= {};
+}
+
+export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Date.now,timeoutMs=60000,retrieve=retrieveKnowledge,session=requestSession,demo=false,slot={}}={}) {
+  let attempts=[];
   const response=(error,status)=>Response.json({error},{status,headers});
   async function access(request, config, write=false) {
     if (!checkIslandRequest(request, write, config)) return response('localOnly',403);
+    if (demo) {
+      if ((config.PARROT_DEMO_CHAT_ENABLED ?? '1') !== '1') return response('demoDisabled',503);
+      return {};
+    }
     const auth = await session(request, config);
     return auth.ok ? auth : response(auth.error, auth.status);
   }
@@ -62,6 +71,7 @@ export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Da
       try {
         const settings = llmSettings(config);
         if (!settings) return Response.json({ready:false},{headers});
+        if (demo) return Response.json({ready:true},{headers});
         const voiceKey = autoVoiceKey(config,auth.user);
         return Response.json({ready:true,model:settings.model,...(voiceKey && {voiceKey})},{headers});
       }
@@ -72,28 +82,54 @@ export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Da
       if (auth instanceof Response) return auth;
       let settings;try{settings=llmSettings(config);}catch{return response('aiConfiguration',503);}
       if(!settings)return response('aiNotConfigured',503);
-      if(!request.headers.get('content-type')?.startsWith('application/json'))return response('invalidRequest',400);
+      if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return response('invalidRequest',400);
       const rag = config.PARROT_RAG_ENABLED === '1';
       let messages, language, islandName, questions;
       try {
-        const input = await boundedJson(request.body,24000);
+        const input = await boundedJson(request.body,demo ? 8192 : 24000);
         messages = parrotMessages(input,{rag});
+        if (demo) {
+          if (input.messages.length > 5 ||
+            input.messages.some(m => m.role === 'user' && m.content.length > 300)) return response('invalidRequest',400);
+          messages[0].content += '\nPublic demo. Text only. Progress resets on reload. Never request private information.';
+        }
         language = input.language;
         islandName = currentName(input.context);
         // Keep the display label out of the embedding query.
         questions = input.messages.filter(m=>m.role==='user').slice(-2).map(m=>m.content.trim());
       } catch {return response('invalidRequest',400);}
       attempts=attempts.filter(t=>t>now()-60000);
-      if(active>=1||attempts.length>=12)return response('aiBusy',429);
-      active++;attempts.push(now());
+      if (request.signal.aborted) return response('cancelled',499);
+      // Separate rolling minute windows. Never let public traffic spend member capacity.
+      if (attempts.length>=12 || slot.waiting) return response('aiBusy',429);
+      // One authenticated request may wait for an in-flight demo turn. No guest queue.
+      if (!demo && slot.guestDone) {
+        slot.waiting=true;
+        let cancel;
+        const stopped = new Promise(resolve=>{cancel=resolve;});
+        request.signal.addEventListener('abort',cancel,{once:true});
+        try {await Promise.race([slot.guestDone,stopped]);}
+        finally {
+          slot.waiting=false;
+          request.signal.removeEventListener('abort',cancel);
+        }
+        if (request.signal.aborted) return response('cancelled',499);
+      }
+      if (slot.busy) return response('aiBusy',429);
+      slot.busy=true;
+      let finishGuest;
+      if (demo) slot.guestDone=new Promise(resolve=>{finishGuest=resolve;});
+      attempts.push(now());
       const controller = new AbortController(), abort = () => controller.abort();
       request.signal.addEventListener('abort',abort,{once:true});
       if (request.signal.aborted) abort();
-      const timer = setTimeout(abort,timeoutMs);
+      const timer = setTimeout(abort,demo ? Math.min(30000,timeoutMs) : timeoutMs);
       function cleanup() {
         clearTimeout(timer);
         request.signal.removeEventListener('abort',abort);
-        active--;
+        slot.busy=false;
+        slot.guestDone=null;
+        finishGuest?.();
       }
       function failure(error) {
         if (request.signal.aborted) return 'cancelled';
@@ -101,14 +137,17 @@ export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Da
         return ['aiModelMissing','aiConfiguration','ragUnavailable'].includes(error?.message) ? error.message : 'aiUnavailable';
       }
       async function run(onDelta) {
+        controller.signal.throwIfAborted();
         let chunks = null;
         const answerName = islandName && asksIslandName(questions.at(-1));
         if (rag && !answerName) {
           try {
             // Include a bounded previous user turn for follow-up questions such as "where is that?".
             const question=questions.join('\n');
-            chunks=await retrieve(question,{env:config,fetchImpl,signal:controller.signal});
+            const ragConfig = demo ? {...config,PARROT_RAG_STORE:'bundled'} : config;
+            chunks=await retrieve(question,{env:ragConfig,fetchImpl,signal:controller.signal});
             if(!Array.isArray(chunks))throw new Error('ragUnavailable');
+            if (demo) chunks=chunks.filter(chunk=>chunk.id!=='saving');
             messages.splice(1,0,{role:'system',content:knowledgePrompt(chunks,language)});
           } catch {throw new Error('ragUnavailable');}
         }
@@ -121,6 +160,7 @@ export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Da
           reply = await generateReply(settings,messages,{signal:controller.signal,fetchImpl,onDelta});
         }
         controller.signal.throwIfAborted();
+        if (demo) return {reply};
         const speech = issueSpeech(config,auth.user?.id,language,reply,now());
         // Recheck the session on this request. A different account must not inherit autoplay.
         const voiceKey = speech && autoVoiceKey(config,auth.user);
