@@ -38,6 +38,8 @@ node --env-file=.env.local scripts/preview-accounts.mjs . --email --local-owner 
 
 新账号环境可同时设置 `ISLAND_AUTH_MODE=accounts` 和 `ISLAND_ACCOUNT_LOGIN=email`。另需账号迁移、独立的 `ISLAND_ACCOUNT_SECRET`，初始化岛主时提供 `ISLAND_OWNER_EMAIL`。服务端使用 `RESEND_API_KEY` 和 `RESEND_FROM_EMAIL`。请先确认发件地址可用。已有密码用户的 `@island.invalid` 占位邮箱无法收信，先核对归属并绑定有效邮箱再切换。默认个人账号继续使用密码。
 
+可选的 `RESEND_REPLY_TO` 指定回复地址，填写一个能收信的邮箱。收件人能看到此地址，点击回复时会用它。系统只向登录者发送验证码。留空时不添加回复地址，也不会自动公开管理员邮箱。此设置不会转发直接发给 `RESEND_FROM_EMAIL` 的新邮件。
+
 ## 本地运行
 
 在 `code/` 下执行：

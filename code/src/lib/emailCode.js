@@ -20,6 +20,9 @@ export function loginMailer(env, origin, send = fetch) {
     };
   }
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) throw new Error('authUnavailable');
+  // Recipients can see Reply-To. Only expose an explicitly configured address.
+  const replyTo = loginEmail(env.RESEND_REPLY_TO);
+  if (env.RESEND_REPLY_TO && !replyTo) throw new Error('authUnavailable');
   return async (email, otp) => {
     const { zh, en } = messages;
     const response = await send('https://api.resend.com/emails', {
@@ -27,6 +30,7 @@ export function loginMailer(env, origin, send = fetch) {
       headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: env.RESEND_FROM_EMAIL, to: [email],
+        ...(replyTo ? { reply_to: replyTo } : {}),
         subject: zh.emailLogin.subject + ' / ' + en.emailLogin.subject,
         text: [zh, en].map(m => m.emailLogin.mail.replace('{code}', otp)).join('\n\n'),
       }),
