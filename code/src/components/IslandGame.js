@@ -132,11 +132,8 @@ export default function IslandGame({ isDemo = false }) {
         }, { onParrotClick: openParrot });
         gameRef.current = game;
         const query = new URLSearchParams(window.location.search);
-        if (isDemo && query.get('christmas') === '1') {
-          setPreview('christmas');
-          setDesktopFocus(true);
-          game.setTimePreview(21);
-          game.cameraCommand('christmas');
+        if (isDemo && (query.get('fireworks') === '1' || query.get('christmas') === '1')) {
+          watchFestivities(query.get('fireworks') === '1' ? 'fireworks' : 'christmas');
         } else if (isDemo && query.get('trees') === '1') {
           setPreview('grove');
           setDesktopFocus(true);
@@ -159,6 +156,14 @@ export default function IslandGame({ isDemo = false }) {
     });
     return () => { disposed = true; game?.dispose(); gameRef.current = null; };
   }, [storage.load, storage.save, offline, isDemo, openParrot]);
+
+  function watchFestivities(view) {
+    setPreview(view);
+    setMenuOpen(false);
+    setDesktopFocus(true);
+    gameRef.current?.setTimePreview(view === 'fireworks' ? 0 : 21);
+    gameRef.current?.cameraCommand(view);
+  }
 
   function leavePreview() {
     setPreview(null);
@@ -198,6 +203,7 @@ export default function IslandGame({ isDemo = false }) {
     if (touch) setMenuOpen(false);
   }
   function selectView(view) {
+    if (view === 'fireworks') return watchFestivities(view);
     fromMenu(() => gameRef.current?.cameraCommand(view));
   }
   const demoNotice = isDemo && <section className="demo-notice" aria-label={text.demo.title}>
@@ -223,7 +229,12 @@ export default function IslandGame({ isDemo = false }) {
       {status === 'loading' || status === 'renderError' ? text.status[status] : offline ? text.offlineNote : text.display.saveWarning}
     </p>}
     {!touch && demoNotice}
+    {preview === 'fireworks' && focusMode && <section className="christmas-preview" aria-label={text.landmarks.fireworks}>
+      <button type="button" onClick={() => watchFestivities('christmas')}>{text.landmarks.christmas}</button>
+      <button type="button" onClick={leavePreview}>{text.vegetation.island}</button>
+    </section>}
     {preview === 'christmas' && focusMode && <section className="christmas-preview" aria-label={text.landmarks.christmas}>
+      <button type="button" onClick={() => watchFestivities('fireworks')}>{text.landmarks.fireworks}</button>
       <button type="button" onClick={() => gameRef.current?.setTimePreview(hud.time?.night ? 12 : 21)}>
         {hud.time?.night ? text.christmas.day : text.christmas.night}
       </button>
@@ -358,6 +369,8 @@ export default function IslandGame({ isDemo = false }) {
         <button type="button" onClick={() => selectView('reset')}>{text.resetView}</button>
         <button type="button" disabled={status !== 'ready'} onClick={() => selectView('surf')}>{text.surfing.station}</button>
         <button type="button" disabled={status !== 'ready'} onClick={() => selectView('dive')}>{text.diving.station}</button>
+        <button type="button" disabled={status !== 'ready' || hud.surfing?.active || hud.diving?.active}
+          onClick={() => selectView('fireworks')}>{text.landmarks.fireworks}</button>
         {['christmas', 'lighthouse', 'court', 'garden', 'parrot'].map(place => <button type="button" key={place} disabled={status !== 'ready'} onClick={() => selectView(place)}>{text.landmarks[place]}</button>)}
       </div>
       <div className="camera-buttons">

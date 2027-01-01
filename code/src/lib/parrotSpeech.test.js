@@ -11,9 +11,10 @@ const config = {
   PARROT_VOICE_ENABLED:'1', ELEVENLABS_API_KEY:'synthetic-test-key', ELEVENLABS_VOICE_ID:'testVoice',
 };
 const origin='http://localhost:3000', stamp=1700000000000;
-const session = async()=>({ok:true,user:{id:'test-owner'}});
+const ownerUser = {id:'test-owner',role:'owner'};
+const session = async()=>({ok:true,user:ownerUser});
 const reply='按 F 抛竿';
-const speech=issueSpeech(config,'test-owner','zh',reply,stamp);
+const speech=issueSpeech(config,ownerUser,'zh',reply,stamp);
 function request(input={reply,speech},headers={},signal) {
   return new Request(origin+'/api/parrot/speech',{method:'POST',signal,body:JSON.stringify(input),
     headers:{Host:'localhost:3000',Origin:origin,'Content-Type':'application/json',...headers}});
@@ -46,9 +47,9 @@ test('autoplay preference belongs to a configured owner or advanced account on b
   assert.equal((await ask()).voiceKey,advanced.voiceKey);
   user.role = 'member';
   assert.equal((await status()).voiceKey,undefined);
-  const manual = await ask();
-  assert.ok(manual.speech);
-  assert.equal(manual.voiceKey,undefined);
+  const textOnly = await ask();
+  assert.equal(textOnly.speech,undefined);
+  assert.equal(textOnly.voiceKey,undefined);
   user.role = 'advanced';
   assert.equal((await status()).voiceKey,advanced.voiceKey);
   for (const override of [{ISLAND_AUTH_MODE:'shared'},{PARROT_VOICE_ENABLED:''},{ELEVENLABS_API_KEY:''},{PARROT_VOICE_MONTHLY_CHARS:'0'}]) {
@@ -88,12 +89,12 @@ test('disabled, expired, anonymous, cross-account and edited requests never rese
   };
   for (const override of [{ISLAND_AUTH_MODE:'shared'},{PARROT_VOICE_ENABLED:''},{ELEVENLABS_API_KEY:''},{ELEVENLABS_VOICE_ID:'../invalid'}]) {
     const env=()=>({...config,...override});
-    assert.equal(issueSpeech(env(),'test-owner','zh',reply,stamp),null);
+    assert.equal(issueSpeech(env(),ownerUser,'zh',reply,stamp),null);
     await check({env},request(),403);
   }
-  assert.equal(issueSpeech(config,'test-owner','en','x'.repeat(601),stamp),null);
+  assert.equal(issueSpeech(config,ownerUser,'en','x'.repeat(601),stamp),null);
   await check({session:async()=>({ok:false,error:'authenticationRequired',status:401})},request(),401);
-  await check({session:async()=>({ok:true,user:{id:'test-other'}})},request(),403);
+  await check({session:async()=>({ok:true,user:{id:'test-other',role:'advanced'}})},request(),403);
   await check({now:()=>speech.expiresAt},request(),403);
   await check({},request(undefined,{Origin:'https://example.com'}),403);
   await check({},request({reply:'x'.repeat(6000),speech}),400);
@@ -126,7 +127,7 @@ test('account and site reservations fail closed, upstream errors or oversized ou
 
 test('speech reserves the signed length, ignores client limits, and never calls ElevenLabs if over budget',async()=>{
   const text='嗨 Hi 🦜';
-  const payload={reply:text,speech:issueSpeech(config,'test-owner','zh',text,stamp),characters:1,budget:20000};
+  const payload={reply:text,speech:issueSpeech(config,ownerUser,'zh',text,stamp),characters:1,budget:20000};
   const reservations=[];
   let calls=0;
   const options={
@@ -252,4 +253,43 @@ test('stopping a pending generation prevents late playback, and a quota error pr
   await player.toggle(message);
   assert.equal(message.content,reply);
   assert.equal(state.error,'voiceLimited');
+});
+
+test('a demoted user cannot redeem a signed reply or debit any voice allowance', async () => {
+  const user = {id:'friend',role:'advanced'};
+  const ticket = issueSpeech(config,user,'zh',reply,stamp);
+  let reservations = 0, calls = 0;
+  const synth = handler({
+    session:async()=>({ok:true,user}),
+    storeFor:async()=>({limit:async()=>true,reserveVoiceCharacters:async()=>++reservations}),
+    fetchImpl:async()=>{calls++;return audio();},
+  });
+  assert.equal((await synth(request({reply,speech:ticket}))).status,200);
+  for (const role of ['member',undefined]) {
+    user.role = role;
+    assert.equal(issueSpeech(config,user,'zh',reply,stamp),null);
+    assert.equal((await synth(request({reply,speech:ticket,role:'owner'}))).status,403);
+  }
+  assert.equal(reservations,1);
+  assert.equal(calls,1);
+});
+
+test('a provider credit refusal pauses requests and reservations, then allows playback again',async()=>{
+  let time = stamp, reservations = 0, calls = 0;
+  const synth = handler({
+    now:()=>time,
+    storeFor:async()=>({limit:async()=>true,reserveVoiceCharacters:async()=>++reservations}),
+    fetchImpl:async()=>++calls===1
+      ? Response.json({detail:{status:'quota_exceeded',message:'private'}},{status:401}) : audio(),
+  });
+  for (let i=0;i<2;i++) {
+    const result = await synth(request());
+    assert.equal(result.status,429);
+    assert.deepEqual(await result.json(),{error:'voiceCreditsExceeded'});
+  }
+  assert.equal(reservations,1);
+  assert.equal(calls,1);
+  time += 15*60*1000;
+  assert.equal((await synth(request())).status,200);
+  for (const lang of ['zh','en']) assert.ok(messages[lang].parrotVoice.errors.voiceCreditsExceeded);
 });

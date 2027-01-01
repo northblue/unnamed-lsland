@@ -16,7 +16,13 @@ export default function ParrotChat({open,language,context,onClose,onActivity,isD
   const [playback,setPlayback] = useState({});
   const [voiceMode,setVoiceMode] = useState(null);
   const autoReply = useRef(null);
-  const player = useMemo(() => createParrotPlayer(setPlayback,onActivity),[onActivity]);
+  const player = useMemo(() => createParrotPlayer(state => {
+    setPlayback(state);
+    if (['voiceCreditsExceeded', 'voiceBudgetExceeded', 'voiceLimited'].includes(state.error)) {
+      // Pause autoplay here without changing the account's saved preference.
+      setVoiceMode(mode => mode && {...mode, paused:state.error});
+    }
+  },onActivity),[onActivity]);
   useEffect(() => () => player.retain([]),[player]);
   useEffect(() => {player.retain(turns);},[player,turns]);
   const [connectionAttempt, setConnectionAttempt] = useState(0);
@@ -61,14 +67,14 @@ export default function ParrotChat({open,language,context,onClose,onActivity,isD
       autoReply.current = null;
       player.stop();
     }
-    setVoiceMode({...voiceMode,enabled});
+    setVoiceMode({...voiceMode,enabled,paused:null});
     try { localStorage.setItem(voiceMode.storageKey,enabled ? 'auto' : 'text'); } catch { /* Page only. */ }
   }
   async function send(event) {
     event.preventDefault();const content=input.trim();if(!content||pending||!ready||request.current)return;
     player.stop();
     // Opting out cancels this turn too. Turning sound on never reads earlier messages.
-    autoReply.current = voiceMode?.enabled ? voiceMode.key : null;
+    autoReply.current = voiceMode?.enabled && !voiceMode.paused ? voiceMode.key : null;
     const controller=new AbortController();request.current=controller;setInput('');setPending(content);setError('');clearTimeout(speechTimer.current);onActivity('thinking');
     const history=[...turns,{role:'user',content}];
     try {
@@ -80,7 +86,8 @@ export default function ParrotChat({open,language,context,onClose,onActivity,isD
       });
       if(typeof data.reply!=='string'||!data.reply)throw new Error('aiUnavailable');
       if(controller.signal.aborted)return;
-      const message = {role:'assistant',content:data.reply,speech:isDemo ? undefined : data.speech,sources:Array.isArray(data.sources)?data.sources:[]};
+      if (voiceMode && data.voiceKey !== voiceMode.key) setVoiceMode(null);
+      const message = {role:'assistant',content:data.reply,voiceKey:data.voiceKey,speech:isDemo ? undefined : data.speech,sources:Array.isArray(data.sources)?data.sources:[]};
       setTurns([...history,message].slice(-10));
       if (message.speech) {
         onActivity('idle');
@@ -103,11 +110,12 @@ export default function ParrotChat({open,language,context,onClose,onActivity,isD
   function stop(){request.current?.abort();request.current=null;setInput(pending);setPartial('');setPending('');onActivity('idle');}
   function reset(){if(pending)return;player.retain([]);setPlayback({});setTurns([]);setInput('');if(ready)setError('');clearTimeout(speechTimer.current);onActivity('idle');field.current?.focus();}
   function voiceControls(message) {
-    if (!ready || voiceMode?.enabled === false) return null;
+    if (!ready || !voiceMode?.enabled || message.voiceKey !== voiceMode.key) return null;
     const key = message.speech.signature;
     const selected = playback.key === key;
     const phase = selected ? playback.phase : 'idle';
     const cached = player.cached(key);
+    if (voiceMode.paused && !cached) return null;
     const blocked = selected && playback.error === 'voicePlaybackBlocked';
     const label = phase === 'loading' ? voice.loading : phase === 'playing' ? voice.stop : cached && !blocked ? voice.replay : voice.listen;
     return <span className="parrot-voice">
@@ -118,7 +126,6 @@ export default function ParrotChat({open,language,context,onClose,onActivity,isD
       }}>
         <span aria-hidden="true">{phase === 'idle' ? '▶' : '■'}</span> {label}
       </button>
-      {!voiceMode && !cached && phase === 'idle' && <small>{voice.notice}</small>}
       {selected && playback.error && <small role="alert">{voice.errors[playback.error]}</small>}
     </span>;
   }
@@ -132,7 +139,9 @@ export default function ParrotChat({open,language,context,onClose,onActivity,isD
         <button type="button" aria-pressed={voiceMode.enabled} onClick={()=>changeVoice(true)}>{voice.auto}</button>
         <button type="button" aria-pressed={!voiceMode.enabled} onClick={()=>changeVoice(false)}>{voice.textOnly}</button>
       </div>
-      {voiceMode.enabled && <small>{voice.autoNotice}</small>}
+      {voiceMode.enabled && (voiceMode.paused
+        ? <small role="status">{voice.errors[voiceMode.paused]}</small>
+        : <small>{voice.autoNotice}</small>)}
     </div>}
     <div className="parrot-chat-log" role="log" aria-label={text.conversation} aria-live="polite" ref={log}>
       {!turns.length&&!pending&&<p className="parrot-chat-welcome">{text.welcome}</p>}

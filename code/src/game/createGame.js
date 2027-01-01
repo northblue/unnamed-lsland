@@ -20,6 +20,7 @@ import { createSurfView } from './surfView.js';
 import { createOrbitWaves } from './orbitWaves.js';
 import { createSky } from './sky.js';
 import { christmasSite } from './christmasSite.js';
+import { createNewYearFireworks, showCenter } from './newYearFireworks.js';
 import { createChristmasTree } from './christmasTree.js';
 import { createClouds } from './clouds.js';
 import { createSkyVolume } from './skyVolume.js';
@@ -70,6 +71,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   const ambience = createAmbience();
   scene.background = null;
   const sky = createSky(scene);
+  const fireworks = createNewYearFireworks();
+  scene.add(fireworks.root);
   const clouds = createClouds(scene);
   const skyVolume = createSkyVolume(scene);
   const dayClock = createDayClock();
@@ -454,6 +457,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     christmasTree?.dispose();
     christmasTree = construction.fixtures.length ? createChristmasTree(construction.fixtures) : null;
     if (christmasTree) scene.add(christmasTree.root);
+    fireworks.root.position.copy(showCenter(construction.fixtures[0]));
     for (const building of construction.buildings) {
       buildingViews.set(building.id, createHut(building.x, building.z));
       for (const resource of gathering.resources) {
@@ -633,6 +637,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         player.position.set(next.x,next.y,next.z);
         if(!moved){desiredX=desiredZ=0;}
       }
+      fireworks.update(Math.min(frameSeconds, .1), cycle.daylight, reduceMotion.matches, renderer.domElement.height);
       christmasTree?.update(waterTime, cycle.daylight, reduceMotion.matches, player.position);
       surfView.update(surfing, swellTime, water.surfaceHeight, reduceMotion.matches);diveView.update(diving,reduceMotion.matches);
       playerModel.update(diving.active?diving.time:waterTime,{moving:diving.active?diving.moving:Boolean(desiredX||desiredZ),diving:diving.active,surfing:surfing.active,surfLean:surfing.lean,jumping:!jump.grounded,carrying:basketball.phase==='held',shooting:basketball.time<basketball.releaseUntil,fishing:fishing.phase!=='idle',reduceMotion:reduceMotion.matches});
@@ -775,6 +780,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     ambience.dispose();
     fishingView.dispose();
     christmasTree?.dispose();
+    fireworks.dispose();
     clouds.dispose();
     skyVolume.dispose();
     sky.dispose();

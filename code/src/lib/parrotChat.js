@@ -161,9 +161,9 @@ export function createParrotHandlers({env=()=>process.env,fetchImpl=fetch,now=Da
         }
         controller.signal.throwIfAborted();
         if (demo) return {reply};
-        const speech = issueSpeech(config,auth.user?.id,language,reply,now());
+        const speech = issueSpeech(config,auth.user,language,reply,now());
         // Recheck the session on this request. A different account must not inherit autoplay.
-        const voiceKey = speech && autoVoiceKey(config,auth.user);
+        const voiceKey = autoVoiceKey(config,auth.user);
         return {reply,...(chunks?{sources:chunks.map(({id,title})=>({id,title}))}:{}),
           ...(speech && {speech}), ...(voiceKey && {voiceKey})};
       }

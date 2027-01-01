@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createCameraControls } from './cameraControls.js';
+import { BLOOMS, createNewYearFireworks, showCenter } from './newYearFireworks.js';
+import { isLand, OCEAN_RADIUS } from './world.js';
 
 class Canvas extends EventTarget {
   style = {}; clientWidth = 800; clientHeight = 600;
@@ -103,5 +105,41 @@ test('on-foot tracking preserves orbit and zoom until overview, landmark or wate
   controls.setSurfFollow(true, player, 0);
   controls.command('player', null, player);
   assert.equal(controls.trackingPlayer, false);
+  controls.dispose();
+});
+
+test('firework shells bracket the star over the sea, including portrait and a relocated fir', () => {
+  const camera = new THREE.OrthographicCamera(-60, 60, 37, -37, .1, 150);
+  const controls = createCameraControls(camera, new Canvas());
+  const show = createNewYearFireworks();
+  for (const tree of [{x:0,z:0},{x:4,z:-3}]) {
+    show.root.position.copy(showCenter(tree));
+    controls.command('fireworks',tree);
+    for (const [w,h] of [[60,37],[44,95]]) {
+      camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
+      controls.resize();
+      camera.updateMatrixWorld();
+      const star = new THREE.Vector3(tree.x,23,tree.z).project(camera);
+      assert.ok(Math.abs(star.x)<1e-6 && Math.abs(star.y)<.65);
+      for (const [,x,y,depth,radius] of BLOOMS) {
+        const launch = show.root.localToWorld(new THREE.Vector3(x*.72,0,-depth));
+        assert.ok(!isLand(launch.x,launch.z) && launch.length()<OCEAN_RADIUS);
+        const p = show.root.localToWorld(new THREE.Vector3(x,y,-depth)).project(camera);
+        assert.ok(Math.abs(p.x) > (radius+3)*camera.zoom/w);
+        assert.ok(Math.abs(p.x)+radius*camera.zoom/w<1 && Math.abs(p.y)+radius*camera.zoom/h<1);
+      }
+    }
+  }
+  show.update(.1,1,false,800);
+  assert.equal(show.root.visible,false);
+  show.update(.1,0,true,800);
+  assert.ok(show.root.visible && show.root.isPoints);
+  const {clock} = show.root.material.uniforms;
+  const frozen = clock.value;
+  show.update(1,0,true,800);
+  assert.equal(clock.value,frozen);
+  show.update(1,0,false,800);
+  assert.notEqual(clock.value,frozen);
+  show.dispose();
   controls.dispose();
 });

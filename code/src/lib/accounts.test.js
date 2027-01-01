@@ -56,9 +56,10 @@ test('D1 voice budget is shared across accounts and expires one reservation at a
   const before=saved.get();
   const config={...env,PARROT_VOICE_ENABLED:'1',PARROT_VOICE_MONTHLY_CHARS:'10',ELEVENLABS_API_KEY:'fake-key',ELEVENLABS_VOICE_ID:'testVoice'};
   const read=async(userId,reply)=>{
-    const speech=issueSpeech(config,userId,'zh',reply,stamp);
+    const user={id:userId,role:userId==='owner'?'owner':'advanced'};
+    const speech=issueSpeech(config,user,'zh',reply,stamp);
     const synth=createSpeechHandler({
-      env:()=>config,now,session:async()=>({ok:true,user:{id:userId}}),storeFor:async()=>f.store,
+      env:()=>config,now,session:async()=>({ok:true,user}),storeFor:async()=>f.store,
       fetchImpl:async()=>{
         if (++calls===1) throw new Error('unconfirmed provider charge');
         return new Response('test',{headers:{'content-type':'audio/mpeg'}});

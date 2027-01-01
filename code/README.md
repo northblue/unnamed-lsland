@@ -16,7 +16,7 @@ node --env-file=.env.local scripts/preview-accounts.mjs . --email --local-owner 
 
 这里的 `--chat` 会为已登录玩家和 [试玩访客](http://127.0.0.1:3109/demo) 开启鹦鹉文字聊天。中英文共用同一个 Ollama 服务，按页面右上角的语言选择回复。聊天模型和地址取自 `.env.local` 的 `PARROT_LLM_MODEL`、`PARROT_LLM_BASE_URL`，预览的玩法检索使用本机 Ollama 的 `bge-m3:latest` 与随应用打包的索引。省略 `--chat` 会关闭两个语言的聊天。试玩聊天不登录、不存档、不提供朗读。可设 `PARROT_DEMO_CHAT_ENABLED=0` 单独关闭访客聊天。
 
-聊天会边生成边显示。服务端配置 `PARROT_VOICE_ENABLED=1`、`ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID` 并重启个人预览后，[鹦鹉朗读](../doc/references/parrot-ai.md#鹦鹉朗读--voice-playback)才可用。管理员和高级用户默认自动朗读新回复，聊天窗口可切换到「仅文字」。普通用户仍需点按朗读。生成音频会将该条回复发给 ElevenLabs，同页重播复用已有音频。
+聊天会边生成边显示。服务端配置 `PARROT_VOICE_ENABLED=1`、`ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID` 并重启个人预览后，[鹦鹉朗读](../doc/references/parrot-ai.md#鹦鹉朗读--voice-playback)才可用。管理员和高级用户默认自动朗读新回复，聊天窗口可切换到「仅文字」。普通用户和公开试玩仅提供文字。生成音频会将该条回复发给 ElevenLabs，同页重播复用已有音频。
 
 小岛默认在最近 31 天内最多生成 18,000 个字符的语音。可在 `.env.local` 设置 `PARROT_VOICE_MONTHLY_CHARS`，范围为 1–20,000。设为 0 或填入无效值会关闭新语音。这个预算只统计共用同一数据库的小岛请求，其他应用也用同一个 ElevenLabs 账户时请相应调低。每 24 小时的个人和全站次数限制仍然生效。
 
@@ -69,6 +69,7 @@ WASD / 方向键移动，靠近树木或大石头按 E 采集。每处资源提�
 | 建造 / 取消 | 材料够后点放置小屋、推荐空地、确认；Esc 取消 |
 | 钓鱼 | 靠岸按 F，点击海面或附近鱼群按钮；F / Esc 收竿退出 |
 | 镜头 | 拖动、滚轮及视角按钮；建造时右键拖动 |
+| 新年烟花 | 夜间在海上自动燃放。打开「视角控制 → 新年烟花」或 `/demo?fireworks=1` 可直接看午夜场，切换圣诞树近景或返回全岛。开启减少动态效果时显示静态烟花。 |
 | 昼夜 / 声音 | 时间面板选择速度及预览；管理按钮下方开启环境声 |
 | 编辑 / 语言 | 管理岛屿；右上角中文 / EN |
 

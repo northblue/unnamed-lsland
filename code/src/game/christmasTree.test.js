@@ -54,8 +54,16 @@ test('festive display has a tall star, batched decorations and motion-safe, anch
   const scene = new THREE.Scene();
   scene.add(tree.root);
   const get = name => tree.root.getObjectByName(name);
+  tree.root.updateMatrixWorld();
   const star = new THREE.Box3().setFromObject(get('five-point-star'));
-  assert.ok(star.max.y > 25);
+  assert.ok(star.max.y > 22 && star.max.y < 24.5);
+  const fittings = get('fittings');
+  const matrix = new THREE.Matrix4();
+  fixtures.slice(1).forEach((post, i) => {
+    fittings.getMatrixAt(fittings.count - 2 * (fixtures.length - 1 - i), matrix);
+    const center = new THREE.Vector3().setFromMatrixPosition(matrix).applyMatrix4(fittings.matrixWorld);
+    assert.ok(Math.hypot(center.x - post.x, center.z - post.z) < 1e-5);
+  });
   assert.ok(get('presents').count >= 30);
   assert.equal(get('bows').count, get('presents').count);
   assert.ok(get('lights').count >= 300);

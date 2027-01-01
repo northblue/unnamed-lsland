@@ -61,7 +61,7 @@ export function createParrotPlayer(update, onActivity, {
       if (active === current) {
         // Some browsers require a fresh gesture. The clip is already cached for the next click.
         const code = error.name === 'NotAllowedError' && cache.has(key) ? 'voicePlaybackBlocked'
-          : ['voiceLimited','voiceBudgetExceeded','voiceExpired','authenticationRequired'].includes(error.message)
+          : ['voiceLimited','voiceBudgetExceeded','voiceCreditsExceeded','voiceExpired','authenticationRequired'].includes(error.message)
             ? error.message : 'voiceUnavailable';
         stop(code);
       }

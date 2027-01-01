@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHOW_YAW, showCenter } from './newYearFireworks.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { surfCameraTarget, surfCameraZoom, smoothCameraAngle } from './surfCamera.js';
 import { DIVE_STATION } from './diving.js';
@@ -31,7 +32,7 @@ export function createCameraControls(camera, canvas) {
   function dragEnd() { dragging = false; rememberOrbit(); }
   controls.addEventListener('start', dragStart); controls.addEventListener('end', dragEnd);
 
-  let framingTree = false;
+  let festiveView = null;
   // Keep the explorer in reach on a narrow screen without locking the orbit.
   let explorer = null;
   function centerExplorer() {
@@ -39,12 +40,13 @@ export function createCameraControls(camera, canvas) {
     camera.position.add(offset.copy(target).sub(controls.target));
     controls.target.copy(target);
   }
-  function fitTree() {
-    camera.zoom = Math.min(controls.maxZoom, camera.top / 17, camera.right / 14.5);
+  function fitFestiveView() {
+    const show = festiveView === 'fireworks';
+    camera.zoom = Math.min(controls.maxZoom, camera.top / (show ? 24 : 17), camera.right / (show ? 29 : 14.5));
     camera.updateProjectionMatrix();
   }
   function command(action, tree, position) {
-    framingTree = false;
+    festiveView = null;
     if (action === 'player') {
       if (following || !position) return;
       explorer = position;
@@ -56,14 +58,19 @@ export function createCameraControls(camera, canvas) {
       controls.update();
       return;
     }
-    if (action === 'christmas') {
-      if (following || !tree) return;
+    if (action === 'fireworks' || action === 'christmas') {
+      if (following || (!tree && action === 'christmas')) return;
       explorer = null;
-      framingTree = true;
+      festiveView = action;
       controls.maxZoom = 4.8;
-      controls.target.set(tree.x, terrainHeight(tree.x, tree.z) + 11.8, tree.z);
-      camera.position.copy(controls.target).add(offset.set(19, 10, 31));
-      fitTree();
+      if (action === 'fireworks') {
+        controls.target.copy(showCenter(tree)).y = 14;
+        camera.position.copy(controls.target).add(offset.set(56 * Math.sin(SHOW_YAW), 11, 56 * Math.cos(SHOW_YAW)));
+      } else {
+        controls.target.set(tree.x, terrainHeight(tree.x, tree.z) + 11.8, tree.z);
+        camera.position.copy(controls.target).add(offset.set(19, 10, 31));
+      }
+      fitFestiveView();
       controls.update();
       return;
     }
@@ -112,7 +119,7 @@ export function createCameraControls(camera, canvas) {
       controls.update();
     },
     resize: () => {
-      if (framingTree) fitTree();
+      if (festiveView) fitFestiveView();
       if (following) {
         camera.zoom = diving ? Math.min(20,camera.top/3.6) : surfCameraZoom(camera.top);
         camera.updateProjectionMatrix();
@@ -120,7 +127,7 @@ export function createCameraControls(camera, canvas) {
     },
     setSurfFollow(enabled, position, heading = 0, underwater = false) {
       explorer = null;
-      framingTree = false;
+      festiveView = null;
       diving=underwater;controls.maxPolarAngle=underwater?1.8:1.61;
       following = enabled; controls.maxZoom = enabled ? 20 : 4.8;
       if (!enabled) { command('reset'); return; }

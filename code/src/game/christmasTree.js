@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { terrainHeight } from './world.js';
 
+const TREE_SCALE = 0.91;
 const TAU = 2 * Math.PI;
 const polar = (a, r, y) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
 const gold = '#ffbf39';
@@ -222,7 +223,7 @@ function stardust(clock, daylight) {
 function bunting(base, posts, wire, bulb, cylinder) {
   const positions = [], colors = [];
   posts.forEach((post, row) => {
-    const anchor = new THREE.Vector3(post.x - base.x, terrainHeight(post.x, post.z) - terrainHeight(base.x, base.z), post.z - base.z);
+    const anchor = new THREE.Vector3(post.x - base.x, terrainHeight(post.x, post.z) - terrainHeight(base.x, base.z), post.z - base.z).divideScalar(TREE_SCALE);
     cylinder(anchor.clone().add(new THREE.Vector3(0, 1.1, 0)), 0.095, 2.3, '#ae2535');
     cylinder(anchor.clone().add(new THREE.Vector3(0, 2.13, 0)), 0.16, 0.19, gold);
     anchor.y += 2.34;
@@ -266,6 +267,7 @@ function bunting(base, posts, wire, bulb, cylinder) {
 export function createChristmasTree([base, ...posts]) {
   const root = new THREE.Group();
   root.name = 'christmas-fir';
+  root.scale.setScalar(TREE_SCALE);
   root.position.set(base.x, terrainHeight(base.x, base.z), base.z);
   const clock = { value: 0 }, daylight = { value: 1 };
   const fir = new THREE.Mesh(firGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }));
@@ -297,8 +299,8 @@ export function createChristmasTree([base, ...posts]) {
   }
 
   cylinder(new THREE.Vector3(0, 2.8, 0), 0.65, 5.6, '#824327');
-  cylinder(new THREE.Vector3(0, 0.20, 0), 1.56, 0.4, '#b21030');
-  cylinder(new THREE.Vector3(0, 0.41, 0), 1.58, 0.1, gold);
+  cylinder(new THREE.Vector3(0, 0.20, 0), 1.56 / TREE_SCALE, 0.4, '#b21030');
+  cylinder(new THREE.Vector3(0, 0.41, 0), 1.58 / TREE_SCALE, 0.1, gold);
   cylinder(new THREE.Vector3(0, 22.15, 0), 0.14, 0.78, gold);
   add(glow, star.position, '#ffb326', 8.8);
   for (let i = 0; i < 10; i++) {

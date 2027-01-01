@@ -208,7 +208,17 @@ footer { position: absolute; bottom: 23px; left: 42px; right: 42px; display: fle
   .game-shell:has(.christmas-preview) .demo-notice { top: 10px; left: 10px; right: 10px; max-width: none; transform: none; }
   .game-shell:has(.christmas-preview) .focus-toggle { top: auto; bottom: 14px; right: 10px; }
   .game-shell:has(.christmas-preview) .recover-player { bottom: 14px; left: 10px; }
-  .christmas-preview { bottom: 70px; }
+  .christmas-preview { bottom: calc(70px + env(safe-area-inset-bottom)); max-width: calc(100% - 16px); width: max-content; white-space: normal; }
+  .game-shell:has(.christmas-preview) .parrot-chat-toggle {
+    left: 50%; transform: translateX(-50%); right: auto; bottom: 14px;
+  }
+}
+@media (max-width: 480px) {
+  .game-shell:has(.christmas-preview) :is(.parrot-chat-toggle, .recover-player, .focus-toggle) {
+    width: calc((100% - 36px) / 3); padding: 4px; gap: 3px; font-size: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .christmas-preview button { padding: 5px 8px; }
 }
 .grove-preview {
   position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 8;
