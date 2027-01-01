@@ -1,0 +1,44 @@
+.game-shell > .news-ticker {
+  position: absolute; top: 22px; left: 50%; transform: translateX(-50%); z-index: 9;
+}
+.game-shell[data-demo="true"] > .news-ticker { top: auto; bottom: 10px; }
+.news-ticker {
+  display: flex; align-items: center; pointer-events: auto;
+  background: linear-gradient(115deg, #172c50, #47375c); color: #fff4cf;
+  border: 1px solid #f5d68c; border-radius: 18px; box-shadow: 0 3px 12px #14244342;
+}
+.game-shell .news-ticker button {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  min-width: 44px; min-height: 44px; border: 0; border-radius: 16px;
+  background: transparent; color: inherit; box-shadow: none; cursor: pointer;
+  padding: 0 5px; font: 600 12px/1.2 Arial, 'PingFang SC', sans-serif; touch-action: manipulation;
+}
+.game-shell .news-ticker .news-story { padding: 5px 6px 5px 12px; text-align: left; }
+.news-story svg { width: 23px; height: 23px; color: #ffda77; flex-shrink: 0; }
+.news-story span { overflow: hidden; }
+.news-story small { display: block; color: #ffda77; font-size: 10px; letter-spacing: .12em; }
+.news-story strong { display: block; font-size: 14px; margin-top: 3px; }
+.game-shell .news-ticker .news-close { font-size: 20px; font-weight: 400; }
+.game-shell .news-ticker button:hover { background: #ffffff18; }
+.news-ticker button:focus-visible { outline: 2px solid #ffda77; outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .news-story strong { animation: news-arrive .4s ease-out; }
+}
+@keyframes news-arrive { from { transform: translateY(100%); opacity: 0; } }
+.game-shell[data-touch="true"][data-demo="false"] .news-ticker { margin-top: 50px; }
+@media (max-height: 550px) and (min-width: 510px) {
+  .game-shell[data-touch="true"][data-demo] .news-ticker {
+    position: absolute; left: 50%; top: 0; translate: -50% 0; margin-top: 0; width: max-content;
+    max-width: calc(100% - 310px);
+  }
+  .news-story svg { display: none; }
+  .news-story strong { font-size: 12px; }
+}
+.news-archive { padding: 12px; background: #fffdf1ed; border-radius: 12px; color: #294e4c; flex-shrink: 0; }
+.news-archive summary { font-size: 13px; font-weight: bold; cursor: pointer; }
+.news-archive button {
+  display: block; text-align: left; color: inherit; width: 100%; margin-top: 8px;
+  background: #e8eddf; padding: 9px; border: none; border-radius: 8px; cursor: pointer;
+}
+.news-archive span { display: block; margin-top: 4px; font-size: 12px; line-height: 1.45; }
+.news-archive button:disabled { opacity: .6; cursor: default; }

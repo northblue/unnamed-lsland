@@ -192,25 +192,6 @@ footer { position: absolute; bottom: 23px; left: 42px; right: 42px; display: fle
 .fishing-card button:disabled { opacity: .5; cursor: wait; }
 .fishing-card .fish-cast-nearby { margin-top: 6px; background: #e8eddf; color: #294e4c; }
 .grove-views { display: flex; gap: 6px; }
-.game-shell > .midnight-show { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); z-index: 9; }
-.game-shell button.midnight-show {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 15px;
-  background: linear-gradient(115deg, #172c50, #47375c); color: #fff4cf;
-  border: 1px solid #f5d68c; border-radius: 24px; box-shadow: 0 3px 12px #14244342;
-  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation;
-}
-.midnight-show svg { width: 23px; height: 23px; color: #ffda77; }
-.midnight-show span { font-size: 20px; color: #ffda77; }
-.midnight-show:hover { filter: brightness(1.15); }
-.midnight-show:focus-visible { outline: 3px solid #ffda77; outline-offset: 3px; }
-.game-shell[data-demo="true"] > .midnight-show { top: auto; bottom: 14px; }
-.game-shell[data-touch="true"] .midnight-show {
-  pointer-events: auto;
-  padding: 5px 10px; font-size: 13px; gap: 5px;
-}
-@media (max-height: 550px) and (min-width: 510px) {
-  .game-shell[data-touch="true"] .midnight-show { position: absolute; left: 50%; top: 0; translate: -50% 0; }
-}
 .christmas-preview {
   position: absolute; z-index: 8; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
   transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; white-space: nowrap;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { HUT, hutMaterialsMissing } from '../game/building';
 import ParrotChat from './ParrotChat';
 import IslandManager from './IslandManager';
+import { NewsArchive, NewsTicker, useIslandNews } from './IslandNews';
 import TouchControls from './TouchControls';
 import AuthControls from './AuthControls';
 import { useIslandStorage } from './useIslandStorage';
@@ -214,25 +215,23 @@ export default function IslandGame({ isDemo = false }) {
   const recover = status === 'ready' && <button className="recover-player" type="button" title={text.recoverHelp}
     disabled={!!manager || openingManager} onClick={() => fromMenu(() => gameRef.current?.recoverPlayer())}>{text.recoverPlayer}</button>;
   const playing = status === 'ready' && !chatOpen && !manager && !openingManager;
-  const showInvitation = playing && !preview && !menuOpen && !hud.surfing?.active && !hud.diving?.active
+  const news = useIslandNews(isDemo);
+  const showNews = news.unread.length > 0 && playing && !preview && !menuOpen && !hud.surfing?.active && !hud.diving?.active
     && !hud.buildingMode && !fishingActive && !hud.basketball?.held;
 
-  const midnightShow = showInvitation && <button type="button" className="midnight-show" title={text.midnightShow.hint}
-      onClick={() => watchFestivities('fireworks')}>
-      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-        <path d="M11 2v4m0 10v4M2 11h4m10 0h4M4.5 4.5l3 3m7 7 3 3m0-13-3 3m-7 7-3 3"/>
-        <path stroke="#ff968b" d="M21 17v7m-3.5-3.5h7"/>
-        <circle cx="11" cy="11" r="1" fill="currentColor"/>
-      </svg>
-      {text.midnightShow.title}
-      <span aria-hidden="true">›</span>
-    </button>;
+  function openNews(item) {
+    news.markRead(item);
+    if (item.action === 'fireworks') watchFestivities('fireworks');
+    if (item.action === 'parrot') fromMenu(openParrot);
+  }
+  const ticker = showNews && <NewsTicker items={news.unread} text={text.news}
+    open={openNews} dismiss={() => news.markRead()} />;
 
   return <main className="game-shell" data-touch={touch} data-night={hud.time?.night ? 'true' : 'false'} data-focus={focusMode ? 'true' : 'false'} data-demo={isDemo ? 'true' : 'false'}>
     <div className="scene" ref={container} aria-label={text.scene} tabIndex={0} />
-    {!touch && midnightShow}
+    {!touch && ticker}
     {touch && playing && focusMode && hud.fishing && <TouchControls gameRef={gameRef} hud={hud} text={text}
-      isDemo={isDemo} midnightShow={midnightShow} fishingPrompt={fishingPrompt} canAffordHut={canAffordHut} fishTotal={fishTotal} />}
+      isDemo={isDemo} ticker={ticker} fishingPrompt={fishingPrompt} canAffordHut={canAffordHut} fishTotal={fishTotal} />}
     {touch && menuOpen && <div className="touch-shade" onClick={toggleFocusMode} />}
     {(!touch || playing) && <button className="focus-toggle" type="button" aria-pressed={touch ? undefined : focusMode}
       aria-expanded={touch ? menuOpen : undefined} aria-controls="island-tools" onClick={toggleFocusMode}>
@@ -295,6 +294,8 @@ export default function IslandGame({ isDemo = false }) {
         onClick={() => gameRef.current?.setTimePreview(null)}>{text.time.resume}</button>
     </details>}
     <div className="right-panel">
+    <NewsArchive items={news.items} unread={news.unread} text={text.news} open={openNews}
+      disabled={!playing || hud.surfing?.active || hud.diving?.active || hud.buildingMode || fishingActive || hud.basketball?.held} />
     {!isDemo && <section className="storage-card" aria-label={text.storageTitle}>
       <button type="button" disabled={status !== 'ready' || openingManager || offline} onClick={openManager}>{openingManager ? text.savingChanges : text.managerTitle}</button>
       <p role="status">{offline ? text.offlineNote : text.saveStates[storage.saveStatus]}</p>
