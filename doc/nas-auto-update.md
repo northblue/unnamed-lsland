@@ -1,6 +1,30 @@
 # 小岛自动发布与 NAS 更新
 
-更新：2026-11-18。目标：Mac 推送 main → GitHub 测试和构建 → 发布 nas-stable → NAS 每 5 分钟检查，仅更新小岛 Web。NAS 不需要 GitHub Token、Git、Node、源码或本地构建。
+更新于 2027-01-01。Mac 推送 main → GitHub 测试和构建 → 发布 nas-stable → NAS 每 5 分钟检查，仅更新小岛 Web。NAS 不需要 GitHub Token、Git、Node、源码或本地构建。
+
+<a id="v100"></a>
+
+## 还原新年稳定版 v1.0.0
+
+[GitHub Release](https://github.com/northblue/unnamed-lsland/releases/tag/v1.0.0) 对应已部署的 `aa53b13`。[版本清单](../deploy/island/releases/aa53b13.json) 记录了 Web 和维护工具的固定摘要、存档结构标记与线上构建号。保留该标签，后续稳定版另建标签。
+
+**实验还没上线**　日常试验只推送 `experiment/next`，使用试玩页或独立测试库。现有发布流程只从 `main` 发布到 NAS。想回到原版对比时，在仓库根目录运行以下命令，把稳定版检出到旁边的独立目录，保留实验分支和未提交的改动。
+
+```sh
+git worktree add --detach ../unnamed-island-v1.0.0 v1.0.0
+```
+
+**实验已经上线**　需要恢复 Web 时按以下顺序操作。
+
+1. 暂停 `unnamed-island-updater`，保持 Web 和 PostgreSQL 运行。备份当前数据库和私有配置，确认旧版能读写目前的存档。核对结构标记后也要排查数据含义变化。如有不兼容，先在副本上验证迁移方案，避免覆盖玩家的新进度。
+2. 在绿联现有 `unnamed-island` 项目只替换 Web 的 `image`，保留环境变量、密钥、网络和端口，重新部署 Web。使用以下固定值。
+
+   ```yaml
+   image: ghcr.io/northblue/unnamed-island@sha256:29cd05b4a171187a2e05eac4fb60e4ecd7f6891470b983ee99c92a4b8f561537
+   ```
+
+3. 检查容器为 `healthy`，确认 `/login`、`/demo` 和 `/demo?fireworks=1` 显示构建号 `ukvZ3cvqgxs14bOtAh5Ms` 对应的页面，再用测试账号核对旧存档。公网匿名请求 `/api/health` 预期返回 401，容器内的健康检查走本机地址。
+4. `nas-stable` 会随发布移动。待频道指向已验收的兼容版本后再启用更新器。切换 Web 镜像不会撤销数据库写入。
 
 ## 发布规则
 

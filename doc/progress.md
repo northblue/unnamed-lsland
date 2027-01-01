@@ -2,6 +2,12 @@
 
 更新于 2027-01-01。此处先列当前状态。下方历史记录保留当时的实现与验证范围，后续条目优先。
 
+### 2027-01-01 新年稳定版 v1.0.0
+
+- 已发布 [GitHub Release v1.0.0](https://github.com/northblue/unnamed-lsland/releases/tag/v1.0.0)，回读确认远端附注标签指向已上线的 `aa53b13`。公网登录、试玩和午夜场均返回 200，前端构建号与镜像内的 `BUILD_ID` 一致。已比对 `nas-stable`、提交镜像、[版本清单](../deploy/island/releases/aa53b13.json)与源码的存档结构标记。
+- 在本机 `.local-releases/v1.0.0/` 保存源码包、Web 镜像和校验清单，未纳入 Git。在空仓库恢复源码并通过 `git fsck --full --strict`，核对提交、代码树及存档结构。已验证 Web 的 10 层摘要及归档校验和。本机没有 Docker，未实际导入或启动归档镜像。未在正式站做回退、备份数据库或改写玩家存档。
+- 后续试验使用 `experiment/next`，推送该分支不会触发 NAS 发布。应用代码合入 `main` 后才走自动发布。涉及数据变更前先在独立库验证并单独备份。详见[稳定版恢复步骤](nas-auto-update.md#v100)。
+
 ### 2027-01-01 NAS 正式发布与回验
 
 - 角色选择、快讯、烟花和分级语音已上线。147 项游戏测试、72 项服务及交互测试、生产构建和 [aa53b13 发布检查](https://github.com/northblue/unnamed-lsland/actions/runs/53081548409)通过。提交镜像、nas-stable 和 NAS Web 容器摘要均为 `sha256:29cd05b4a171187a2e05eac4fb60e4ecd7f6891470b983ee99c92a4b8f561537`。无存档结构变更。

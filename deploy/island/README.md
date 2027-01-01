@@ -1,6 +1,6 @@
-> 自动更新：main 源码推送现自动验收并发布 nas-stable，NAS 还需一次性导入独立更新器；见 [操作手册](../../doc/nas-auto-update.md)。
+> 2027-01-01 NAS 正式版 [v1.0.0](https://github.com/northblue/unnamed-lsland/releases/tag/v1.0.0) 使用邀请制账号。回退请用[该版本的镜像清单](releases/aa53b13.json)和[恢复步骤](../../doc/nas-auto-update.md#v100)。`main` 应用源码推送通过验收后会自动发布，实验在 `experiment/next` 分支进行。
 
-> 公网共享密码版本：见 [部署说明](../../doc/nas-public-access.md) 和 `compose.public.ugreen.yaml`；实际新镜像状态以 release.json / progress.md 为准。
+> 下方模板及同目录 `release.json` 保留旧版部署和存档迁移验证所需的配置。请勿用这些模板覆盖现有正式站的账号、网络和环境配置。
 
 # Unnamed Island NAS container templates
 

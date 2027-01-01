@@ -1,0 +1,24 @@
+{
+  "version": "v1.0.0",
+  "release": "https://github.com/northblue/unnamed-lsland/releases/tag/v1.0.0",
+  "sourceCommit": "aa53b132c30b6d2eb6236ec21a29ec9e9e9b086b",
+  "codeTree": "4a09f22dafb81293a602ec13e69f0e590a556997",
+  "workflowRun": "https://github.com/northblue/unnamed-lsland/actions/runs/53081548409",
+  "platform": "linux/amd64",
+  "storageContract": "5dafbc23068c08869205da41061ac18fe0c9056cf548c80e42b04029f174269b",
+  "publicOrigin": "https://unnamed-island.northblue.cc",
+  "nasDeployed": true,
+  "nasFrontendVerification": {
+    "buildId": "ukvZ3cvqgxs14bOtAh5Ms",
+    "runningContainerDigestVerified": true,
+    "authenticatedGameplayVerified": false
+  },
+  "web": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-aa53b132c30b6d2eb6236ec21a29ec9e9e9b086b",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:29cd05b4a171187a2e05eac4fb60e4ecd7f6891470b983ee99c92a4b8f561537"
+  },
+  "tools": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-aa53b132c30b6d2eb6236ec21a29ec9e9e9b086b-tools",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:e2adc5b2ceab87753078bb414acd1c0987aa69a8d46b7a461202c02bd3b0f253"
+  }
+}
