@@ -214,11 +214,25 @@ export default function IslandGame({ isDemo = false }) {
   const recover = status === 'ready' && <button className="recover-player" type="button" title={text.recoverHelp}
     disabled={!!manager || openingManager} onClick={() => fromMenu(() => gameRef.current?.recoverPlayer())}>{text.recoverPlayer}</button>;
   const playing = status === 'ready' && !chatOpen && !manager && !openingManager;
+  const showInvitation = playing && !preview && !menuOpen && !hud.surfing?.active && !hud.diving?.active
+    && !hud.buildingMode && !fishingActive && !hud.basketball?.held;
+
+  const midnightShow = showInvitation && <button type="button" className="midnight-show" title={text.midnightShow.hint}
+      onClick={() => watchFestivities('fireworks')}>
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+        <path d="M11 2v4m0 10v4M2 11h4m10 0h4M4.5 4.5l3 3m7 7 3 3m0-13-3 3m-7 7-3 3"/>
+        <path stroke="#ff968b" d="M21 17v7m-3.5-3.5h7"/>
+        <circle cx="11" cy="11" r="1" fill="currentColor"/>
+      </svg>
+      {text.midnightShow.title}
+      <span aria-hidden="true">›</span>
+    </button>;
 
   return <main className="game-shell" data-touch={touch} data-night={hud.time?.night ? 'true' : 'false'} data-focus={focusMode ? 'true' : 'false'} data-demo={isDemo ? 'true' : 'false'}>
     <div className="scene" ref={container} aria-label={text.scene} tabIndex={0} />
+    {!touch && midnightShow}
     {touch && playing && focusMode && hud.fishing && <TouchControls gameRef={gameRef} hud={hud} text={text}
-      isDemo={isDemo} fishingPrompt={fishingPrompt} canAffordHut={canAffordHut} fishTotal={fishTotal} />}
+      isDemo={isDemo} midnightShow={midnightShow} fishingPrompt={fishingPrompt} canAffordHut={canAffordHut} fishTotal={fishTotal} />}
     {touch && menuOpen && <div className="touch-shade" onClick={toggleFocusMode} />}
     {(!touch || playing) && <button className="focus-toggle" type="button" aria-pressed={touch ? undefined : focusMode}
       aria-expanded={touch ? menuOpen : undefined} aria-controls="island-tools" onClick={toggleFocusMode}>

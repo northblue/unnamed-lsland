@@ -78,7 +78,7 @@ function TouchButton({ children, icon, tone, onClick, ...props }) {
   </button>;
 }
 
-export default function TouchControls({ gameRef, hud, text, isDemo, canAffordHut, fishingPrompt, fishTotal }) {
+export default function TouchControls({ gameRef, hud, text, isDemo, midnightShow, canAffordHut, fishingPrompt, fishTotal }) {
   const { diving, surfing, basketball, fishing, supplies, target, buildingMode } = hud;
   const t = text.touch;
   const action = nearbyAction(hud);
@@ -146,6 +146,7 @@ export default function TouchControls({ gameRef, hud, text, isDemo, canAffordHut
         <span aria-label={text.fishing.basket}><svg aria-hidden="true" viewBox="0 0 24 24"><path fillRule="evenodd" d="M1 6l6 6-6 6zm6 6Q15 1 23 12 15 23 7 12zm9-1a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0"/></svg>{fishTotal}</span>
       </div>
       {isDemo && <small>{t.demo}</small>}
+      {midnightShow}
       {canAffordHut && !buildingMode && !afloat && !fishingActive && !basketball.held &&
         <TouchButton tone="context" onClick={() => gameRef.current?.setBuilding(true)}>{t.build}</TouchButton>}
     </div>
