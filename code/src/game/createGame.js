@@ -32,6 +32,7 @@ import { createIslandLandmarks } from './islandLandmarks.js';
 import { createPets } from './petView.js';
 import { createCoastalLife } from './coastalLife.js';
 import { createExplorerModel } from './explorerModel.js';
+import { explorerPortraits } from './explorerPortraits.js';
 import { createVegetation } from './vegetation.js';
 import { createParrotView } from './parrotView.js';
 import { createBirds } from './birds.js';
@@ -418,6 +419,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   }
 
   const playerModel = createExplorerModel();
+  let portraits;
   const player = playerModel.root;
   const parrot = createParrotView(scene, playerModel.shoulderPerch);
   const canLandOnShoulder = () => jump.grounded && !surfing.active && !diving.active;
@@ -726,6 +728,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   return {
     toggleDiving,toggleDiveCamera,changeDiveDepth:amount=>changeDiveDepth(diving,amount),toggleDiveAuto:()=>toggleDiveAuto(diving),
     setInputBlocked: value => { inputBlocked = !!value; clear(); },
+    setAppearance: playerModel.setAppearance,
+    getPortraits: () => portraits ??= explorerPortraits(renderer),
     setStick: value => { if (!value || canAct()) stick = value ?? { x: 0, z: 0 }; },
     jump: jumpPlayer, interact,
     setParrotActivity:activity=>parrot.setActivity(activity),

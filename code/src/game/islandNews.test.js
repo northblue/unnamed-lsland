@@ -6,7 +6,7 @@ import { messages } from './messages.js';
 test('each island news item has a stable ID, a matching action and bilingual text', () => {
   assert.equal(new Set(ISLAND_NEWS.map(item => item.id)).size, ISLAND_NEWS.length);
   for (const {copy,action} of ISLAND_NEWS) {
-    assert.ok(['fireworks','parrot'].includes(action));
+    assert.ok(['fireworks','parrot','explorer'].includes(action));
     for (const language of ['zh','en']) {
       const story = messages[language].news[copy];
       assert.ok(story.title && story.detail);

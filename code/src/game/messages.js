@@ -85,8 +85,13 @@ export const messages = {
       subject: '无名岛登录验证码', mail: '你的无名岛登录验证码是 {code}。10 分钟内有效，请勿分享。如果你没有申请登录，请忽略这封邮件。',
       errors: { invalidEmail: '请输入有效的邮箱地址。', invalidRequest: '请检查邮箱和验证码。', invalidCode: '验证码有误或已失效。请重试或重新获取。', mailLimited: '请稍后再试。每分钟限发一次，每小时最多五次。', invalidAccount: '请检查用户名、昵称和邮箱。', registrationFailed: '无法创建账号，请检查邀请码、用户名和邮箱。' },
     },
+    explorer: {
+      menu: '切换角色', title: '选一个小岛探险家', boy: '男孩', girl: '女孩',
+      note: '选择保存在当前浏览器，随时可在菜单里更换。', apply: '就选这个', cancel: '取消选择',
+    },
     news: {
       title: '小岛快讯', next: '下一条快讯', dismiss: '收起全部快讯，可在菜单回看',
+      explorer: { title: '选个角色去探险', detail: '试试罗盘草帽或花朵草帽，随时可以切换角色。' },
       fireworks: { title: '午夜烟花', detail: '一键跳到零点，在圣诞树旁看海上烟花。' },
       chat: { title: '试玩也能和鹦鹉聊天', detail: '来问问鹦鹉，岛上有哪些好玩的地方？' },
       voice: { title: '鹦鹉学会说话了', detail: '管理员和高级会员可以听鹦鹉朗读，也能随时切回文字。' },
@@ -298,8 +303,13 @@ export const messages = {
       subject: 'Unnamed Island sign-in code', mail: 'Your Unnamed Island sign-in code is {code}. It expires in 10 minutes. Never share it. If you did not request a code, ignore this email.',
       errors: { invalidEmail: 'Enter a valid email address.', invalidRequest: 'Check your email and code.', invalidCode: 'This code is incorrect or expired. Try again or request another.', mailLimited: 'Try again later. You can request one code per minute and up to five per hour.', invalidAccount: 'Check your username, nickname and email.', registrationFailed: 'Could not create your account. Check the invite, username and email.' },
     },
+    explorer: {
+      menu: 'Change character', title: 'Choose your explorer', boy: 'Boy', girl: 'Girl',
+      note: 'This browser remembers your choice. Switch anytime in the menu.', apply: 'Choose this explorer', cancel: 'Cancel selection',
+    },
     news: {
       title: 'Island news', next: 'Next story', dismiss: 'Dismiss all news and keep it in the menu',
+      explorer: { title: 'Choose your explorer', detail: 'Try a compass or a flower on your sun hat. Switch anytime.' },
       fireworks: { title: 'Midnight fireworks', detail: 'Jump to midnight to watch the fireworks over the sea.' },
       chat: { title: 'Chat in the demo', detail: 'Ask the parrot what you can do on the island.' },
       voice: { title: 'Parrot voice', detail: 'Owners and advanced members can hear replies or switch back to text.' },

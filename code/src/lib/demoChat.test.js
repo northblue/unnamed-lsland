@@ -100,7 +100,9 @@ test('one waiting member takes the next turn and guests cannot queue',async()=>{
   assert.equal((await service.POST(request())).status,200);
 });
 
-test('a cancelled wait and a timed out guest release the shared slot',async()=>{
+test('a cancelled wait and a timed out guest release the shared slot',async t=>{
+  // The guest must still own the slot when the member cancels, even on a busy CI runner.
+  t.mock.timers.enable({apis:['setTimeout']});
   const slot={},started=Promise.withResolvers();
   const service=api({slot,timeoutMs:40,fetchImpl:async(_,options)=>{
     started.resolve();
@@ -112,9 +114,11 @@ test('a cancelled wait and a timed out guest release the shared slot',async()=>{
   const controller=new AbortController();
   const next=member.POST(request(turn,{},controller.signal));
   await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(slot.waiting,true);
   controller.abort();
   assert.equal((await next).status,499);
   assert.equal(slot.waiting,false);
+  t.mock.timers.tick(40);
   assert.equal((await first).status,504);
   assert.equal((await member.POST(request())).status,200);
 });

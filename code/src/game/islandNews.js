@@ -2,6 +2,7 @@
 // both languages in messages.js. Reordering or translating does not reset reads.
 export const ISLAND_NEWS = [
   { id: '20270101-fireworks', copy: 'fireworks', action: 'fireworks' },
+  { id: '20270101-explorer', copy: 'explorer', action: 'explorer' },
   { id: '20270101-demo-chat', copy: 'chat', action: 'parrot', audience: 'demo' },
   { id: '20270101-member-voice', copy: 'voice', action: 'parrot', audience: 'member' },
 ];

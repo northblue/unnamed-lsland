@@ -50,3 +50,27 @@ test('flutter kicks alternate smoothly, relax during hovering and freeze with th
   model.update(16,{diving:true});assert.equal(model.root.getObjectByName('left-ankle').rotation.x,frozen);
   model.update(17,{diving:true,reduceMotion:true});const reduced=left.rotation.x;model.update(18,{diving:true,reduceMotion:true});assert.equal(left.rotation.x,reduced);model.dispose();
 });
+
+test('changing explorer keeps the rig, perch and fishing pose, including during a dive', () => {
+  const model = createExplorerModel();
+  const {root, shoulderPerch} = model;
+  root.position.set(2, .52, -4);
+  root.rotation.y = .7;
+  model.update(1,{fishing:true});
+  const grip = model.gripPosition();
+  const perch = shoulderPerch.getWorldPosition(new THREE.Vector3());
+  const short = root.getObjectByName('explorer-short-hair');
+  const braids = root.getObjectByName('explorer-braids');
+  assert.ok(short.visible && !braids.visible);
+  model.setAppearance('girl');
+  assert.ok(!short.visible && braids.visible);
+  assert.ok(grip.equals(model.gripPosition()));
+  assert.ok(perch.equals(model.shoulderPerch.getWorldPosition(new THREE.Vector3())));
+  model.update(2,{diving:true});
+  model.setAppearance('boy');
+  assert.ok(short.visible && !braids.visible);
+  assert.ok(root.getObjectByName('diver-mask').visible);
+  assert.equal(root.getObjectByName('left-fin').visible,true);
+  assert.equal(root.getObjectByName('explorer-head').parent,braids.parent.parent);
+  model.dispose();
+});

@@ -57,5 +57,6 @@ export function useIslandStorage() {
     return task;
   }, []);
 
-  return { load, save, saveStatus, saveError };
+  const getAccountId = useCallback(() => accountId.current, []);
+  return { load, save, saveStatus, saveError, getAccountId };
 }

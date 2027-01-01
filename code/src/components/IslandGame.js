@@ -5,6 +5,7 @@ import { HUT, hutMaterialsMissing } from '../game/building';
 import ParrotChat from './ParrotChat';
 import IslandManager from './IslandManager';
 import { NewsArchive, NewsTicker, useIslandNews } from './IslandNews';
+import { ExplorerPicker } from './ExplorerPicker';
 import TouchControls from './TouchControls';
 import AuthControls from './AuthControls';
 import { useIslandStorage } from './useIslandStorage';
@@ -40,6 +41,9 @@ export default function IslandGame({ isDemo = false }) {
   const [compact, setCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [appearance, setAppearance] = useState('boy');
+  const [portraits, setPortraits] = useState(null);
+  const preferenceKey = useRef(null);
   const touch = compact && !preview;
   const focusMode = touch ? !menuOpen : desktopFocus;
 
@@ -72,7 +76,7 @@ export default function IslandGame({ isDemo = false }) {
     return () => query.removeEventListener('change', adaptPanels);
   }, []);
   const text = messages[language];
-  useEffect(() => { gameRef.current?.setInputBlocked(chatOpen || menuOpen); }, [chatOpen, menuOpen, status]);
+  useEffect(() => { gameRef.current?.setInputBlocked(chatOpen || menuOpen || !!portraits); }, [chatOpen, menuOpen, portraits, status]);
   useEffect(() => {
     if (status === 'ready') gameRef.current?.setTouchControls(touch);
   }, [touch, status]);
@@ -132,6 +136,14 @@ export default function IslandGame({ isDemo = false }) {
           if (!isDemo && !offline) storage.save(snapshot).catch(() => {});
         }, { onParrotClick: openParrot });
         gameRef.current = game;
+        const scope = isDemo ? 'demo' : offline ? 'offline' : 'member:' + (storage.getAccountId() ?? 'shared');
+        preferenceKey.current = 'unnamed-island-explorer:' + scope;
+        let selected = 'boy';
+        try {
+          if (localStorage.getItem(preferenceKey.current) === 'girl') selected = 'girl';
+        } catch { /* Allow a session-only choice. */ }
+        game.setAppearance(selected);
+        setAppearance(selected);
         const query = new URLSearchParams(window.location.search);
         if (isDemo && (query.get('fireworks') === '1' || query.get('christmas') === '1')) {
           watchFestivities(query.get('fireworks') === '1' ? 'fireworks' : 'christmas');
@@ -156,7 +168,21 @@ export default function IslandGame({ isDemo = false }) {
       setStatus('loadError');
     });
     return () => { disposed = true; game?.dispose(); gameRef.current = null; };
-  }, [storage.load, storage.save, offline, isDemo, openParrot]);
+  }, [storage.load, storage.save, storage.getAccountId, offline, isDemo, openParrot]);
+
+  function chooseExplorer() {
+    if (!gameRef.current) return;
+    try { setPortraits(gameRef.current.getPortraits()); }
+    catch { setPortraits({}); } // Text choices still work if WebGL readback is unavailable.
+  }
+  function applyExplorer(id) {
+    gameRef.current?.setAppearance(id);
+    setAppearance(id);
+    try { localStorage.setItem(preferenceKey.current, id); } catch { /* Session only. */ }
+    setPortraits(null);
+    setMenuOpen(false);
+    container.current?.focus({preventScroll:true});
+  }
 
   function watchFestivities(view) {
     setPreview(view);
@@ -214,7 +240,7 @@ export default function IslandGame({ isDemo = false }) {
   </section>;
   const recover = status === 'ready' && <button className="recover-player" type="button" title={text.recoverHelp}
     disabled={!!manager || openingManager} onClick={() => fromMenu(() => gameRef.current?.recoverPlayer())}>{text.recoverPlayer}</button>;
-  const playing = status === 'ready' && !chatOpen && !manager && !openingManager;
+  const playing = status === 'ready' && !chatOpen && !manager && !openingManager && !portraits;
   const news = useIslandNews(isDemo);
   const showNews = news.unread.length > 0 && playing && !preview && !menuOpen && !hud.surfing?.active && !hud.diving?.active
     && !hud.buildingMode && !fishingActive && !hud.basketball?.held;
@@ -223,6 +249,7 @@ export default function IslandGame({ isDemo = false }) {
     news.markRead(item);
     if (item.action === 'fireworks') watchFestivities('fireworks');
     if (item.action === 'parrot') fromMenu(openParrot);
+    if (item.action === 'explorer') chooseExplorer();
   }
   const ticker = showNews && <NewsTicker items={news.unread} text={text.news}
     open={openNews} dismiss={() => news.markRead()} />;
@@ -294,6 +321,15 @@ export default function IslandGame({ isDemo = false }) {
         onClick={() => gameRef.current?.setTimePreview(null)}>{text.time.resume}</button>
     </details>}
     <div className="right-panel">
+    {status === 'ready' && <button className="explorer-entry" type="button" onClick={chooseExplorer}>
+      <svg aria-hidden="true" width="26" height="24" viewBox="0 0 28 24">
+        <ellipse cx="14" cy="16" rx="13" ry="4" fill="#e9af52"/>
+        <path d="M6 15 8 6Q14 2 20 6L22 15Q14 19 6 15" fill="#f7c76c"/>
+        <path d="M6 15 7 12Q14 15 21 12L22 15Q14 19 6 15" fill="#298370"/>
+        <circle cx="19" cy="13" r="2.5" fill="#fff4c7"/>
+      </svg>
+      <strong>{text.explorer.menu}</strong><span>{text.explorer[appearance]} ›</span>
+    </button>}
     <NewsArchive items={news.items} unread={news.unread} text={text.news} open={openNews}
       disabled={!playing || hud.surfing?.active || hud.diving?.active || hud.buildingMode || fishingActive || hud.basketball?.held} />
     {!isDemo && <section className="storage-card" aria-label={text.storageTitle}>
@@ -468,6 +504,8 @@ export default function IslandGame({ isDemo = false }) {
       <button type="button" onClick={() => { setStatus('loading'); setOffline(true); }}>{text.playOffline}</button>
     </div>}
     {!isDemo && manager && <IslandManager initial={manager} text={text} onSave={saveManager} onClose={closeManager} />}
+    {portraits && <ExplorerPicker text={text.explorer} current={appearance} portraits={portraits}
+      onApply={applyExplorer} onCancel={()=>setPortraits(null)} />}
     <footer><span className="status" role="status">{text.status[status]}</span><span>{text.prototype}</span></footer>
   </main>;
 }

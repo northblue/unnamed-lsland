@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Original articulated explorer; visual joints never enter gameplay or saves.
-export function createExplorerModel() {
+export function createExplorerModel(appearance = 'boy') {
   const root=new THREE.Group();root.name='island-explorer';
   const visual=new THREE.Group();visual.name='explorer-body';visual.scale.setScalar(0.9);root.add(visual);
   const geometries=new Set(),materials=new Set();
@@ -9,7 +9,12 @@ export function createExplorerModel() {
   function material(color,roughness=0.8,extra={}){const m=new THREE.MeshStandardMaterial({color,roughness,...extra});materials.add(m);return m;}
   const skin=material('#edbd92',0.65),shirt=material('#d87954'),pants=material('#46666b'),boots=material('#65513e'),sole=material('#3c403b'),hair=material('#503d30');
   const canvas=material('#74866a'),strap=material('#b99463'),brass=material('#d4b370',0.45,{metalness:0.25}),eye=material('#253b39',0.3),ivory=material('#fff1d4');
-  const hatMaterial=material('#e2bf75',0.95);
+  const hatMaterial=material('#efc881',0.95);
+  const band = material('#257e7c'), trim = material('#ffd16a');
+  const hairLight = material('#75462e'), cheeks = material('#ef9277');
+  const shortHair = new THREE.Group(), braids = new THREE.Group();
+  shortHair.name = 'explorer-short-hair';
+  braids.name = 'explorer-braids';
   const weave=new Uint8Array(128*64*4);
   for(let y=0;y<64;y++)for(let x=0;x<128;x++){
     const k=(y*128+x)*4,tone=0.87+0.1*Math.sin(x*Math.PI/2)*Math.cos(y*Math.PI/2)+0.025*Math.sin(x*0.7+y);
@@ -27,15 +32,38 @@ export function createExplorerModel() {
   capsule(skin,0.075,0.09,0,1.12,0);
   const head=new THREE.Group();head.name='explorer-head';head.position.y=1.31;visual.add(head);
   oval(skin,0,0,0,0.215,0.245,0.205,head);
+  head.add(shortHair, braids);
+  oval(hair,0,.077,.053,.225,.177,.185,head);
+  const eyes = [];
   for(const side of [-1,1]){
     oval(skin,side*0.211,-0.015,0,0.04,0.064,0.035,head);
-    oval(eye,side*0.073,0.025,-0.185,0.022,0.03,0.015,head);
-    oval(ivory,side*0.073-0.005,0.034,-0.198,0.006,0.008,0.004,head);
+    const pupil = new THREE.Group();
+    pupil.position.set(side*.081,.017,-.185);
+    head.add(pupil);
+    eyes.push(pupil);
+    oval(eye,0,0,0,.025,.036,.016,pupil);
+    oval(ivory,.006,.011,-.014,.008,.009,.005,pupil);
+    oval(ivory,-.007,-.014,-.014,.004,.004,.003,pupil);
     const brow=oval(hair,side*0.076,0.087,-0.182,0.036,0.01,0.012,head);brow.rotation.z=side*0.09;
-    oval(material('#d4967c'),side*0.12,-0.045,-0.166,0.033,0.015,0.009,head);
+    oval(cheeks,side*.128,-.043,-.159,.035,.017,.009,head).rotation.y=-side*.58;
     oval(hair,side*0.182,0.13,0.025,0.04,0.12,0.11,head);
   }
-  oval(skin,0,-0.026,-0.209,0.035,0.043,0.038,head);
+  // Two silhouettes on the same articulated head. Keep the shoulder perch clear.
+  for (const side of [-1, 1]) {
+    oval(hair,side*.17,.094,-.096,.049,.103,.063,head).rotation.z=side*.26;
+    oval(hair,side*.083,.16,-.127,.106,.051,.067,braids).rotation.z=-side*.4;
+    for (let i=0; i<4; i++) {
+      const x = side*(.204 + i*.012);
+      oval(i%2 ? hair : hairLight,x,-.048-i*.054,.075,.056-i*.004,.062,.071,braids).rotation.z=side*(i%2 ? .48 : -.48);
+    }
+    oval(band,side*.246,-.253,.075,.049,.025,.051,braids);
+    oval(hair,side*.254,-.292,.075,.036,.05,.045,braids).rotation.z=side*.28;
+  }
+  for (let i=-2; i<=2; i++) {
+    oval(i===1 ? hairLight : hair,i*.062,.157+.012*Math.cos(i*3),-.152+.012*i*i,
+      .047,.069,.054,shortHair).rotation.z=-.46+i*.12;
+  }
+  oval(skin,0,-.027,-.204,.026,.027,.022,head);
   const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-0.039,-0.095,-0.184),new THREE.Vector3(0,-0.104,-0.19),new THREE.Vector3(0.039,-0.095,-0.184)]);
   mesh(new THREE.TubeGeometry(smileCurve,12,0.005,5,false),hair,0,0,0,head);
   const hat=new THREE.Group();visual.add(hat);
@@ -43,7 +71,35 @@ export function createExplorerModel() {
   mesh(new THREE.LatheGeometry(brimProfile,48),hatMaterial,0,1.51,0,hat);
   const hatProfile=[[0.25,0],[0.25,0.05],[0.233,0.16],[0.205,0.21],[0.15,0.235],[0,0.24]].map(([r,y])=>new THREE.Vector2(r,y));
   mesh(new THREE.LatheGeometry(hatProfile,48),hatMaterial,0,1.54,0,hat);
-  mesh(new THREE.CylinderGeometry(0.245,0.25,0.045,48),strap,0,1.595,0,hat);
+  mesh(new THREE.CylinderGeometry(.249,.253,.06,48),band,0,1.594,0,hat);
+  mesh(new THREE.TorusGeometry(.25,.005,6,48),trim,0,1.619,0,hat).rotation.x=Math.PI/2;
+  const flower = new THREE.Group(), compass = new THREE.Group();
+  hat.add(flower,compass);
+  flower.position.set(-.151,1.616,-.204); flower.rotation.y=.64;
+  for (let i=0; i<5; i++) {
+    const a=i*Math.PI*2/5;
+    oval(ivory,Math.sin(a)*.046,Math.cos(a)*.046,0,.029,.045,.016,flower).rotation.z=-a;
+  }
+  oval(trim,0,0,-.017,.034,.034,.022,flower);
+  compass.position.set(.137,1.61,-.215); compass.rotation.y=-.57;
+  oval(brass,0,0,0,.063,.063,.017,compass);
+  oval(ivory,0,0,-.012,.052,.052,.01,compass);
+  for (const side of [-1,1]) {
+    const needle=mesh(new THREE.ConeGeometry(.015,.048,6),side>0?shirt:band,
+      side*.009,side*.021,-.024,compass);
+    needle.rotation.z=(side>0 ? 0 : Math.PI)-.4;
+  }
+  function setAppearance(id) {
+    const girl = id === 'girl';
+    shortHair.visible = compass.visible = !girl;
+    braids.visible = flower.visible = girl;
+    shirt.color.set(girl ? '#139995' : '#e76b3f');
+    band.color.set(girl ? '#d84750' : '#187373');
+    canvas.color.set(girl ? '#af5b42' : '#416750');
+    pants.color.set(girl ? '#384d71' : '#40606b');
+    hair.color.set(girl ? '#56302a' : '#462a20');
+  }
+  setAppearance(appearance);
   // A soft canvas pack with rolled blanket, flap, straps and brass buckle.
   const pack=new THREE.Group();visual.add(pack);
   const shoulderPerch = new THREE.Object3D();
@@ -74,6 +130,7 @@ export function createExplorerModel() {
     legs.push({leg,knee,ankle});
     const arm=new THREE.Group();arm.name=side<0?'left-arm':'right-arm';arm.position.set(side*0.265,1,0);arm.rotation.z=side*0.08;visual.add(arm);
     capsule(shirt,0.075,0.1,0,-0.09,0,arm);
+    oval(ivory,0,-.152,0,.078,.018,.078,arm);
     capsule(skin,0.058,0.09,0,-0.19,0,arm);
     const elbow=new THREE.Group();elbow.position.y=-0.26;arm.add(elbow);
     capsule(skin,0.054,0.105,0,-0.09,0,elbow);
@@ -101,11 +158,14 @@ export function createExplorerModel() {
     oval(maskMaterial,0,-.045,-.23,.105,.021,.235,fin);fins.push(fin);
   }
   let lastTime,wasDiving=false,motion=0,diveMotion=0,swimPhase=0;
-  return {root, shoulderPerch,
+  return {root, shoulderPerch, setAppearance,
     update(time,{moving=false,diving=false,surfing=false,surfLean=0,fishing=false,jumping=false,carrying=false,shooting=false,reduceMotion=false}={}){
       const dt=lastTime===undefined||wasDiving!==diving?0:Math.min(0.1,Math.max(0,time-lastTime));lastTime=time;wasDiving=diving;
       motion=reduceMotion?0:THREE.MathUtils.lerp(motion,moving?1:0,1-Math.exp(-dt*14));
       hat.visible=!diving;pack.visible=!diving;diveGear.visible=diving;diveMask.visible=diving;
+      const blink = reduceMotion || diving ? 1 : THREE.MathUtils.clamp(Math.abs(time%4.6-3.7)*12,.06,1);
+      for (const pupil of eyes) pupil.scale.y=blink;
+      braids.rotation.x = diving ? -.45 : reduceMotion ? 0 : .085*motion*Math.sin(time*10);
       diveMotion=reduceMotion?0:THREE.MathUtils.lerp(diveMotion,moving?1:0,1-Math.exp(-dt*4));
       if(diving&&!reduceMotion)swimPhase+=dt*(2.2+diveMotion*1.7);
       const effort=reduceMotion?0:.18+.82*diveMotion,breath=reduceMotion?0:Math.sin(swimPhase*.55);

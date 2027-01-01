@@ -67,7 +67,7 @@
 .touch-counts i { color: #a16a3a; font: normal 18px/1 Arial, sans-serif; }
 .touch-counts span + span i { color: #708a91; font-size: 15px; }
 .touch-counts svg { fill: #20857e; width: 19px; height: 19px; }
-.touch-summary small, .touch-hint {
+.touch-summary > small, .touch-hint {
   background: #183f3deb;
   color: white;
   box-shadow: var(--lift);
@@ -76,7 +76,7 @@
   font-size: 12px;
   line-height: 1.4;
 }
-.touch-summary small { color: #ffedbb; font-size: 11px; padding: 5px 10px; }
+.touch-summary > small { color: #ffedbb; font-size: 11px; padding: 5px 10px; }
 .touch-view { position: absolute; top: 0; right: 88px; }
 .game-shell[data-touch="true"] .focus-toggle { top: var(--top); right: var(--right); bottom: auto; min-width: 80px; }
 .game-shell[data-touch="true"] .parrot-chat-toggle { top: calc(var(--top) + 52px); bottom: auto; right: var(--right); font-size: 13px; }
