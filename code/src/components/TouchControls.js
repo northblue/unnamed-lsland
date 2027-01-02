@@ -78,7 +78,7 @@ function TouchButton({ children, icon, tone, onClick, ...props }) {
   </button>;
 }
 
-export default function TouchControls({ gameRef, hud, text, isDemo, ticker, canAffordHut, fishingPrompt, fishTotal }) {
+export default function TouchControls({ gameRef, hud, text, isDemo, homeName, ticker, canAffordHut, fishingPrompt, fishTotal, exploreHint }) {
   const { diving, surfing, basketball, fishing, supplies, target, buildingMode } = hud;
   const t = text.touch;
   const action = nearbyAction(hud);
@@ -92,7 +92,7 @@ export default function TouchControls({ gameRef, hud, text, isDemo, ticker, canA
     else gameRef.current?.cameraCommand(tracking ? 'reset' : 'player');
   }
 
-  let hint = t.explore;
+  let hint = exploreHint || t.explore;
   let actions;
   if (buildingMode) {
     hint = !hud.placementReason || hud.placementReason === 'choose' ? t.choose : text.placement[hud.placementReason];
@@ -120,7 +120,8 @@ export default function TouchControls({ gameRef, hud, text, isDemo, ticker, canA
       <TouchButton tone="primary" disabled={waiting || !fishing.nearShore} onClick={() => gameRef.current?.castNearbyFish()}>{t.cast}</TouchButton>
     </>;
   } else {
-    if (supplies.notice) hint = text.supplies.found.replace('{wood}', supplies.notice.wood).replace('{stone}', supplies.notice.stone);
+    if (action === 'bridge') hint = exploreHint ? text.lagoon.bridgeHint : text.lagoon.bridgeTouchHint;
+    else if (supplies.notice) hint = text.supplies.found.replace('{wood}', supplies.notice.wood).replace('{stone}', supplies.notice.stone);
     else if (basketball.result) hint = text.basketball[basketball.result];
     else if (basketball.held) hint = basketball.canShoot ? text.basketball.score.replace('{makes}', basketball.makes).replace('{shots}', basketball.shots) : text.basketball.range;
     else if (action === 'salvage') hint = text.supplies.prompt.replace('{kind}', text.supplies[supplies.nearby]);
@@ -130,7 +131,11 @@ export default function TouchControls({ gameRef, hud, text, isDemo, ticker, canA
     else if (basketball.visible) hint = basketball.flying ? text.basketball.flying : basketball.canPickup ? text.basketball.title : t.find;
     else if (fishing.nearShore) hint = text.fishing.title;
     actions = <>
-      {action && <TouchButton tone="context" onClick={() => gameRef.current?.interact(action)}>{text.gather[action] || t[action]}</TouchButton>}
+      {action && <TouchButton tone="context" onClick={() => gameRef.current?.interact(action)}>
+        {action === 'bridge' ? text.lagoon.bridgeEntry : text.gather[action] || t[action]}
+      </TouchButton>}
+      {action === 'bridge' && diving.nearby &&
+        <TouchButton tone="context" onClick={() => gameRef.current?.toggleDiving()}>{t.dive}</TouchButton>}
       {basketball.held
         ? <TouchButton disabled={!basketball.canShoot} onClick={() => gameRef.current?.shootBasketball()}>{t.shoot}</TouchButton>
         : <TouchButton icon="M2 7l5 5-5 5V7zm5 5Q15 2 22 12 15 22 7 12zm10-1h.1" onClick={() => gameRef.current?.toggleFishing()}>{t.fish}</TouchButton>}
@@ -145,6 +150,7 @@ export default function TouchControls({ gameRef, hud, text, isDemo, ticker, canA
         <span aria-label={text.stone}><i aria-hidden="true">◆</i>{hud.stone}</span>
         <span aria-label={text.fishing.basket}><svg aria-hidden="true" viewBox="0 0 24 24"><path fillRule="evenodd" d="M1 6l6 6-6 6zm6 6Q15 1 23 12 15 23 7 12zm9-1a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0"/></svg>{fishTotal}</span>
       </div>
+      {homeName && <small className="touch-home-name" title={homeName}>01 · <bdi>{homeName}</bdi></small>}
       {isDemo && <small>{t.demo}</small>}
       {ticker}
       {canAffordHut && !buildingMode && !afloat && !fishingActive && !basketball.held &&

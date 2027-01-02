@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createConstellationView } from './constellationView.js';
+import { auroraGLSL } from './aurora.js';
 
 // A screen-space painted sky keeps celestial bodies visible with the diorama's
 // orthographic, freely orbiting camera. These are decorative, not an ephemeris.
@@ -15,6 +16,7 @@ export function createSky(scene) {
     sunColor: { value: new THREE.Color() }, sunPosition: { value: new THREE.Vector2() },
     moonPosition: { value: new THREE.Vector2() }, sunVisible: { value: 1 },
     moonVisible: { value: 0 }, stars: { value: 0 }, time: { value: 0 }, aspect: { value: 1 },
+    auroraEnabled: { value: true },
   };
   const oilTexture = new THREE.TextureLoader().load('/textures/oil-night-small-stars-v2.png', (texture) => {
     if (disposed) { texture.dispose(); return; }
@@ -35,10 +37,12 @@ export function createSky(scene) {
     vertexShader: `varying vec2 vUv;
       void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
     fragmentShader: `
+      ${auroraGLSL}
       varying vec2 vUv;
       uniform vec3 topColor, bottomColor, sunColor;
       uniform vec2 sunPosition, moonPosition;
       uniform float sunVisible, moonVisible, stars, time, aspect;
+      uniform bool auroraEnabled;
       uniform sampler2D oilMap, sunMap;
       uniform float sunReady;
       uniform float oilReady, oilAspect, viewHeight;
@@ -84,6 +88,7 @@ export function createSky(scene) {
           +texture2D(oilMap,sampleUv+vec2(0.0,oilTexel.y)*1.3).rgb
           +texture2D(oilMap,sampleUv-vec2(0.0,oilTexel.y)*1.3).rgb)*0.1;
         color=mix(color,oilPaint,stars*oilReady);
+        if(auroraEnabled && stars>.05) color+=aurora(uv,aspect,time)*stars*.45;
         // Small, pixel-sized stars stay independent of the painted backdrop.
         vec2 grid=vec2(56.0*aspect,56.0);
         vec2 cell=floor(uv*grid);
@@ -157,6 +162,7 @@ export function createSky(scene) {
   const warmBottom = new THREE.Color('#f4b38a');
   const warmSun = new THREE.Color('#ffa770');
   return {
+    setAurora(enabled) { uniforms.auroraEnabled.value = Boolean(enabled); },
     setUnderwater(enabled){mesh.visible=!enabled;if(enabled)constellations.setVisible(false);},
     setLanguage:language=>constellations.setLanguage(language),
     update(cycle, time, aspect, reduceMotion, viewHeight=720,pixelRatio=1) {

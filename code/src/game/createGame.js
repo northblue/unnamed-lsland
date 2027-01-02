@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { ISLAND, SPAWN, terrainHeight, activeObstacles, SCENERY_TREES } from './world';
+import { ISLAND, SPAWN, isLand, terrainHeight, activeObstacles, SCENERY_TREES } from './world';
 import { buildHut, HUT, placementError, findBuildSpot, hutMaterialsMissing } from './building.js';
 import { createIslandPhysics } from './islandPhysics.js';
 export { initIslandPhysics } from './islandPhysics.js';
 import { isPlayerTrapped, safeRecoveryPosition } from './playerRecovery.js';
-import { createCameraControls } from './cameraControls.js';
+import { createLagoon } from './createLagoon.js';
+import { createMainIslandCamera } from './mainIslandCamera.js';
+import { beachLanding } from './lagoonTransit.js';
 import { movement, nearbyAction } from './playerInput.js';
 import { createBuildSelection } from './buildSelection.js';
 import { isTap } from './waterInteraction.js';
@@ -20,10 +22,8 @@ import { createSurfView } from './surfView.js';
 import { createOrbitWaves } from './orbitWaves.js';
 import { createSky } from './sky.js';
 import { christmasSite } from './christmasSite.js';
-import { createNewYearFireworks, showCenter } from './newYearFireworks.js';
 import { createChristmasTree } from './christmasTree.js';
 import { createClouds } from './clouds.js';
-import { createSkyVolume } from './skyVolume.js';
 import { createFishingState, startCast, stepFishing, landFish, isNearShore, CAST_RANGE } from './fishing.js';
 import { createFishingView } from './fishingView.js';
 import { createTerrain } from './terrain.js';
@@ -44,10 +44,14 @@ import { transferPondFish } from './pond.js';
 import { createAmbience } from './ambience.js';
 import { createGatheringState, findNearbyResource, gatherResource, stepTreeGrowth, resourceSnapshot, treeCovered, TREE_GROW_SECONDS } from './gathering.js';
 
-export function createGame(container, onHudChange = () => {}, initialState = createIslandState(), onSnapshot = () => {}, {onParrotClick=()=>{}}={}) {
+export function createGame(container, onHudChange = () => {}, initialState = createIslandState(), onSnapshot = () => {}, {
+  onParrotClick = () => {}, archipelago = {}, detailed = true,
+} = {}) {
   const initial = validateIslandState(initialState);
   let islandName = initial.name;
   let paused = false, inputBlocked=false;
+  let coastHold = 0;
+  const atHome = () => lagoon.main;
   let touchControls = false;
   let nextSnapshotAt = 0;
   let lastSnapshotSignature = JSON.stringify(initial);
@@ -72,14 +76,11 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   const ambience = createAmbience();
   scene.background = null;
   const sky = createSky(scene);
-  const fireworks = createNewYearFireworks();
-  scene.add(fireworks.root);
   const clouds = createClouds(scene);
-  const skyVolume = createSkyVolume(scene);
   const dayClock = createDayClock();
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor('#b8cecd');
@@ -87,10 +88,10 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   container.appendChild(renderer.domElement);
-  const camera = new THREE.OrthographicCamera(-19, 19, 15, -15, 0.1, 150);
+  const camera = new THREE.PerspectiveCamera(47, 1, 0.08, 1500);
   camera.position.set(23, 28, 31);
   camera.lookAt(0, 0, 0);
-  const cameraControls = createCameraControls(camera, renderer.domElement);
+  const cameraControls = createMainIslandCamera(camera, renderer.domElement);
   const ambient = new THREE.HemisphereLight('#f8ffff', '#75977b', 2.5);
   scene.add(ambient);
   const diveLight=new THREE.PointLight('#aee8e3',9,14,1);diveLight.visible=false;scene.add(diveLight);
@@ -276,7 +277,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     castFishing(nearby[Math.floor(Math.random() * nearby.length)]);
   }
   function pointerdown(event) {
-    if (paused || inputBlocked) return;
+    if (paused || inputBlocked || !atHome()) return;
     // A second finger starts an orbit/zoom gesture, never a tap on the island.
     if (event.isPrimary === false || pointerDown) { pointercancel(); return; }
     trackPointer(event);
@@ -288,7 +289,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     }
   }
   function pointerup(event) {
-    if (paused || inputBlocked) return;
+    if (paused || inputBlocked || !atHome()) return;
     dragPoint = null;
     const down = pointerDown;
     pointerDown = null;
@@ -329,7 +330,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     }
   }
   function pointermove(event) {
-    if (paused) return;
+    if (paused || !atHome()) return;
     if (pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > 5) pointerDown.moved = true;
     if (event.buttons && dragPoint) {
       water.kick(event.clientX - dragPoint.x, event.clientY - dragPoint.y);
@@ -347,7 +348,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   renderer.domElement.addEventListener('pointerup', pointerup);
   renderer.domElement.addEventListener('pointerleave', pointerleave);
   renderer.domElement.addEventListener('pointercancel', pointercancel);
-  const water = createWater(scene, renderer);
+  const water = createWater(scene, renderer, { archipelago: true });
   const terrain = createTerrain(scene);
   const lighthouse = createLighthouse(scene);
   const landmarks = createIslandLandmarks(scene);
@@ -422,7 +423,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   let portraits;
   const player = playerModel.root;
   const parrot = createParrotView(scene, playerModel.shoulderPerch);
-  const canLandOnShoulder = () => jump.grounded && !surfing.active && !diving.active;
+  const canLandOnShoulder = () => atHome() && jump.grounded && !surfing.active && !diving.active;
   player.position.set(SPAWN.x, 0.52, SPAWN.z);
   scene.add(player);
   physics.addActor('player','player',player.position);
@@ -459,7 +460,6 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     christmasTree?.dispose();
     christmasTree = construction.fixtures.length ? createChristmasTree(construction.fixtures) : null;
     if (christmasTree) scene.add(christmasTree.root);
-    fireworks.root.position.copy(showCenter(construction.fixtures[0]));
     for (const building of construction.buildings) {
       buildingViews.set(building.id, createHut(building.x, building.z));
       for (const resource of gathering.resources) {
@@ -480,7 +480,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   const pendingInteractions = [];
   let stick = { x: 0, z: 0 };
   function canAct() {
-    return !paused && !inputBlocked && !buildingMode && !['waiting', 'caught'].includes(fishing.phase);
+    return atHome() && !paused && !inputBlocked && !buildingMode && !['waiting', 'caught'].includes(fishing.phase);
   }
   function jumpPlayer() {
     if (canAct() && !surfing.active && !diving.active) startJump(jump);
@@ -490,6 +490,8 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   }
   function activityState(target) {
     return {
+      bridge: Boolean(lagoon.nearBridge() && !buildingMode && !diving.active && !surfing.active &&
+        basketball.phase !== 'held' && fishing.phase === 'idle' && jump.grounded),
       diving: { ...diveHud(diving, player.position), follow: diveFollow },
       surfing: { ...surfHud(surfing, player.position), follow: surfFollow },
       basketball: surfing.active || diving.active ? { visible: false } : basketballHud(basketball, player.position),
@@ -503,9 +505,11 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   let lastHud = '';
   const accepted = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
   function keydown(e) {
-    if (paused||inputBlocked) return;
+    if (paused||inputBlocked||!atHome()) return;
     if (e.code === 'Escape' && buildingMode) { e.preventDefault(); setBuilding(false); return; }
-    if (e.target?.closest?.('input, textarea, select, button, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Clicking a travel or activity button must not disable keyboard movement.
+    if (e.target?.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return;
     if (diving.active && e.code === 'Escape') { e.preventDefault();toggleDiving();return; }
     if (diving.active && e.code === 'KeyC') { e.preventDefault();keys.add(e.code);return; }
     if (surfing.active && e.code === 'Escape') { e.preventDefault(); toggleSurfing(); return; }
@@ -526,7 +530,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     } else if (accepted.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   }
   function keyup(e) { keys.delete(e.code); }
-  function clear() { keys.clear(); stick = { x: 0, z: 0 }; pendingInteractions.length = 0; pointercancel(); }
+  function clear() { coastHold = 0; keys.clear(); stick = { x: 0, z: 0 }; pendingInteractions.length = 0; pointercancel(); }
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', keyup);
   window.addEventListener('blur', clear);
@@ -535,24 +539,49 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     const aspect = width / Math.max(height, 1);
-    const halfHeight = Math.max(37, 44 / aspect);
-    camera.left = -halfHeight * aspect;
-    camera.right = halfHeight * aspect;
-    camera.top = halfHeight;
-    camera.bottom = -halfHeight;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
     cameraControls.resize();
+    lagoon.resize(aspect);
     renderer.setSize(width, height);
   }
-  const observer = new ResizeObserver(resize);
-  observer.observe(container);
-  resize();
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   let previous = performance.now();
   let elapsed = 0;
   let waterTime = 0, swellTime = 0;
   applyState(initial);
+  function cameraCommand(action) {
+    cameraControls.command(action, construction.fixtures[0], player.position, parrot.bird);
+    container.focus({ preventScroll: true });
+  }
+  const lagoon = createLagoon({
+    world: scene, canvas: renderer.domElement, islandWater: water, player, dayClock,
+    mainControls: cameraControls, cameraCommand, pins: archipelago.pins,
+    onChange: archipelago.onChange, start: archipelago.start, demoLighting: archipelago.demoLighting,
+    depart() {
+      if (basketball.phase === 'held') toggleBall(basketball, player.position);
+      setBuilding(false);
+      cancelFishing();
+      Object.assign(jump, createJumpState());
+      player.position.y = terrainHeight(player.position.x, player.position.z);
+      clear();
+    },
+    arrive(fromWater) {
+      if (fromWater) {
+        const point = beachLanding(fromWater, construction.buildings, gameObstacles());
+        if (point) player.position.set(point.x, terrainHeight(point.x, point.z), point.z);
+        player.rotation.y = fromWater.heading;
+      }
+      physics.place('player', player.position);
+      clear();
+    },
+  });
+  if (detailed) vegetation.setDetailed(true);
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+  let travelCamera;
   renderer.setAnimationLoop((now) => {
     const frameSeconds = Math.max(0, (now - previous) / 1000);
     const dt = Math.min(frameSeconds, 0.04);
@@ -560,11 +589,14 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     if (!document.hidden) {
       // The clock uses real elapsed seconds even when movement clamps a slow frame.
       const cycle = dayClock.update(frameSeconds, localHour());
+      travelCamera = lagoon.frame(Math.min(frameSeconds, 0.08), cycle.daylight, diving.active && camera.position.y < -0.15);
+      const home = atHome();
+      player.visible = home;
       sky.update(cycle, waterTime, renderer.domElement.clientWidth / Math.max(renderer.domElement.clientHeight, 1), reduceMotion.matches, renderer.domElement.clientHeight,renderer.getPixelRatio());
-      ambient.intensity = 0.7 + cycle.daylight * 1.8;
+      ambient.intensity = 0.7 + cycle.daylight * 1.4;
       ambient.color.copy(nightSky).lerp(daySky, cycle.daylight);
       ambient.groundColor.copy(nightGround).lerp(dayGround, cycle.daylight);
-      sun.intensity = cycle.daylight * 3;
+      sun.intensity = cycle.daylight * 2.4;
       sun.color.copy(middaySun).lerp(sunsetSun, cycle.twilight);
       const solarPosition = solarPositionAt(cycle);
       sun.position.set(solarPosition.x, solarPosition.y, solarPosition.z);
@@ -572,19 +604,20 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
       moonlight.position.set(Math.cos(cycle.angle) * 22, Math.max(6, -cycle.altitude * 24), -12);
       water.setDaylight(cycle.daylight);
       clouds.update(waterTime, cycle.daylight, reduceMotion.matches, cycle.twilight);
-      skyVolume.update(cycle.daylight);
       lighthouse.update(waterTime, cycle.daylight, reduceMotion.matches);
       landmarks.update(waterTime, reduceMotion.matches, cycle, dt);
       const obstacles = gameObstacles();
       physics.syncStatics(construction.buildings,obstacles);
-      physics.place('player',player.position,!surfing.active&&!diving.active);
-      pets.update(paused ? 0 : dt, construction.buildings, gathering.resources, reduceMotion.matches, surfing.active||diving.active?null:player.position, obstacles);
+      physics.place('player',player.position,home&&!surfing.active&&!diving.active);
+      pets.update(paused ? 0 : dt, construction.buildings, gathering.resources, reduceMotion.matches, !home||surfing.active||diving.active?null:player.position, obstacles);
       coastalLife.update(waterTime, reduceMotion.matches);
       waterTime += dt; if (!paused) swellTime += dt;
       water.update(waterTime, dt);
       vegetation.update(waterTime, reduceMotion.matches);
       birds.update(waterTime, cycle.daylight, reduceMotion.matches);
       shoreWaves.update(waterTime, cycle.daylight, reduceMotion.matches);
+      // The surf ribbon is local to the board ride on the shared sea.
+      orbitWaves.root.visible = surfing.active;
       orbitWaves.update(swellTime, cycle.daylight, reduceMotion.matches);
       ambience.update(waterTime, cycle.daylight);
       pondView.update(pond, waterTime, reduceMotion.matches);
@@ -609,7 +642,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         view.standing.scale.setScalar(tree.remaining>0 ? 1 : 0.12+0.88*Math.min(1,(tree.growth??0)/TREE_GROW_SECONDS));
         view.depleted.visible=!covered && tree.remaining===0 && !growing;
       }
-      cameraControls.update();
+      if (home) cameraControls.update(dt, reduceMotion.matches);
       camera.getWorldDirection(forward);
       forward.y = 0;
       forward.normalize();
@@ -633,13 +666,21 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         stepSurf(surfing, paused ? 0 : dt, { steer: x, throttle: z, waveTime: swellTime });
         player.position.set(surfing.position.x, water.surfaceHeight(surfing.position.x, surfing.position.z) + 0.32 + (reduceMotion.matches ? 0 : surfWaveHeight(surfing.angle, swellTime, surfing.lane)), surfing.position.z);
         player.rotation.y = surfing.heading; cameraControls.follow(player.position, surfing.heading, dt);
-      } else if(!paused) {
+      } else if(!paused && home) {
         const next=physics.move('player',player.position,desiredX,desiredZ,{height:jump.height});
         const moved=Math.hypot(next.x-player.position.x,next.z-player.position.z)>.0001;
         player.position.set(next.x,next.y,next.z);
+        // A deliberate push past the shoreline starts swimming. Let players
+        // stand at the water's edge to fish, pick up supplies and take a board.
+        const travelling = walking && !inputBlocked && jump.grounded &&
+          fishing.phase === 'idle' && basketball.phase !== 'held';
+        const onBridge = travelling && lagoon.tryBridge(desiredX, desiredZ);
+        const pushingOut = travelling && !onBridge && !lagoon.nearBridge() &&
+          !isLand(next.x + desiredX, next.z + desiredZ, 0.65);
+        coastHold = pushingOut ? coastHold + dt : 0;
+        if (coastHold > 0.5) lagoon.act('swim');
         if(!moved){desiredX=desiredZ=0;}
       }
-      fireworks.update(Math.min(frameSeconds, .1), cycle.daylight, reduceMotion.matches, renderer.domElement.height);
       christmasTree?.update(waterTime, cycle.daylight, reduceMotion.matches, player.position);
       surfView.update(surfing, swellTime, water.surfaceHeight, reduceMotion.matches);diveView.update(diving,reduceMotion.matches);
       playerModel.update(diving.active?diving.time:waterTime,{moving:diving.active?diving.moving:Boolean(desiredX||desiredZ),diving:diving.active,surfing:surfing.active,surfLean:surfing.lean,jumping:!jump.grounded,carrying:basketball.phase==='held',shooting:basketball.time<basketball.releaseUntil,fishing:fishing.phase!=='idle',reduceMotion:reduceMotion.matches});
@@ -651,6 +692,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         const expected = pendingInteractions.shift();
         const action = nearbyAction(activityState(findNearbyResource(gathering, player.position)));
         if (!action || (expected && expected !== action)) continue;
+        if (action === 'bridge') { lagoon.tryBridge(); continue; }
         if (action === 'dive') { toggleDiving(); continue; }
         if (action === 'surf') { toggleSurfing(); continue; }
         if (action === 'pickup' || action === 'drop') { toggleBasketball(); continue; }
@@ -668,9 +710,9 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
         }
       }
       const target = findNearbyResource(gathering, player.position);
-      playerRing.visible = touchControls && !diving.active && !surfing.active && !buildingMode;
+      playerRing.visible = home && touchControls && !diving.active && !surfing.active && !buildingMode;
       if (playerRing.visible) playerRing.position.set(player.position.x, player.position.y - jump.height + 0.025, player.position.z);
-      marker.visible = !diving.active && !surfing.active && !buildingMode && fishing.phase === 'idle' && Boolean(target);
+      marker.visible = home && !diving.active && !surfing.active && !buildingMode && fishing.phase === 'idle' && Boolean(target);
       if (target) {
         marker.position.set(target.x, terrainHeight(target.x, target.z) + 0.015, target.z);
         marker.material.color.set(target.remaining ? '#fff3ae' : '#b1a68d');
@@ -713,34 +755,41 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
           onSnapshot(snapshot);
         }
       }
-      const underwater=diving.active&&camera.position.y<-.15;
+      const underwater=travelCamera ? travelCamera.position.y < -0.06 : diving.active&&camera.position.y<-.15;
       diveColor.set('#103f57').lerp(dayDiveColor,cycle.daylight);diveFog.color.copy(diveColor);
-      diveLight.visible=underwater;diveLight.position.copy(player.position);diveLight.position.y+=1;
+      diveLight.visible=underwater && home;diveLight.position.copy(player.position);diveLight.position.y+=1;
       scene.background=underwater?diveColor:null;scene.fog=underwater?diveFog:null;
-      sky.setUnderwater(underwater);clouds.root.visible=!underwater;skyVolume.root.visible=!underwater;
+      sky.setUnderwater(underwater || !home);
+      clouds.root.visible = home && !underwater;
       const signature = JSON.stringify(hud);
       // React only receives changes, never an update for every rendered frame.
       if (signature !== lastHud) { lastHud = signature; onHudChange(hud); }
     }
-    renderer.render(scene, camera);
+    renderer.render(scene, travelCamera ?? camera);
   });
 
   return {
     toggleDiving,toggleDiveCamera,changeDiveDepth:amount=>changeDiveDepth(diving,amount),toggleDiveAuto:()=>toggleDiveAuto(diving),
     setInputBlocked: value => { inputBlocked = !!value; clear(); },
-    setAppearance: playerModel.setAppearance,
+    lagoon,
+    setAppearance(value) { playerModel.setAppearance(value); lagoon.setAppearance(value); },
     getPortraits: () => portraits ??= explorerPortraits(renderer),
     setStick: value => { if (!value || canAct()) stick = value ?? { x: 0, z: 0 }; },
     jump: jumpPlayer, interact,
     setParrotActivity:activity=>parrot.setActivity(activity),
     directParrot(destination) {
-      if (paused || inputBlocked) return;
+      // The menu blocks movement but its own commands must still work.
+      if (paused || !atHome()) return;
       parrot.command(destination, canLandOnShoulder());
       container.focus({ preventScroll: true });
     },
     recoverPlayer, toggleSurfCamera, toggleSurfing, toggleBasketball, shootBasketball,
     setAmbience: (enabled) => ambience.setEnabled(enabled),
     setLanguage:language=>sky.setLanguage(language),
+    setAurora(enabled) {
+      sky.setAurora(enabled);
+      lagoon.setAurora(enabled);
+    },
     setTimePreview: (hour) => dayClock.setPreview(hour),
     setDetailedVegetation: vegetation.setDetailed,
     setDayLength: (minutes) => dayClock.setDayLength(minutes, localHour()),
@@ -762,13 +811,12 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
       if (touchControls === enabled) return;
       touchControls = enabled;
       clear();
-      if (enabled && !surfing.active && !diving.active) landCamera('reset');
-      if (!enabled && cameraControls.trackingPlayer) cameraControls.command('reset');
     },
-    cameraCommand: (action) => { cameraControls.command(action, construction.fixtures[0], player.position); container.focus({ preventScroll: true }); },
+    cameraCommand,
     dispose() {
     renderer.setAnimationLoop(null);
     observer.disconnect();
+    lagoon.dispose();
     cameraControls.dispose();
     water.dispose();
     terrain.dispose();
@@ -784,9 +832,7 @@ export function createGame(container, onHudChange = () => {}, initialState = cre
     ambience.dispose();
     fishingView.dispose();
     christmasTree?.dispose();
-    fireworks.dispose();
     clouds.dispose();
-    skyVolume.dispose();
     sky.dispose();
     playerModel.dispose();
     sun.shadow.dispose();

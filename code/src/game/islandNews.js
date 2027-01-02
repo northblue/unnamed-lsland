@@ -1,6 +1,7 @@
 // Newest first. Give each new announcement a stable ID and add its copy to
 // both languages in messages.js. Reordering or translating does not reset reads.
 export const ISLAND_NEWS = [
+  { id: '20270102-lagoon', copy: 'lagoon', action: 'lagoon', audience: 'member' },
   { id: '20270101-fireworks', copy: 'fireworks', action: 'fireworks' },
   { id: '20270101-explorer', copy: 'explorer', action: 'explorer' },
   { id: '20270101-demo-chat', copy: 'chat', action: 'parrot', audience: 'demo' },

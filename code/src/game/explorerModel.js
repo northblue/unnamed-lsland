@@ -159,7 +159,7 @@ export function createExplorerModel(appearance = 'boy') {
   }
   let lastTime,wasDiving=false,motion=0,diveMotion=0,swimPhase=0;
   return {root, shoulderPerch, setAppearance,
-    update(time,{moving=false,diving=false,surfing=false,surfLean=0,fishing=false,jumping=false,carrying=false,shooting=false,reduceMotion=false}={}){
+    update(time,{moving=false,diving=false,riding=false,surfing=false,surfLean=0,fishing=false,jumping=false,carrying=false,shooting=false,reduceMotion=false}={}){
       const dt=lastTime===undefined||wasDiving!==diving?0:Math.min(0.1,Math.max(0,time-lastTime));lastTime=time;wasDiving=diving;
       motion=reduceMotion?0:THREE.MathUtils.lerp(motion,moving?1:0,1-Math.exp(-dt*14));
       hat.visible=!diving;pack.visible=!diving;diveGear.visible=diving;diveMask.visible=diving;
@@ -173,6 +173,8 @@ export function createExplorerModel(appearance = 'boy') {
       visual.rotation.z=diving?(reduceMotion?0:Math.sin(swimPhase)*.012*effort):surfing?surfLean:0;
       fins.forEach(fin=>{fin.visible=diving;});
       legs.forEach(({leg,knee,ankle},i)=>{
+        leg.rotation.z=riding?(i===0?-.84:.84):0;
+        if(riding){leg.rotation.x=1.15;knee.rotation.x=-1.3;ankle.rotation.x=0;return;}
         const step=Math.sin(time*10+i*Math.PI),kick=Math.sin(swimPhase+i*Math.PI);
         leg.rotation.x=diving?.04+kick*.16*effort:surfing?.3:jumping?.22:step*.48*motion;
         knee.rotation.x=diving?-.12-(.5+.5*Math.sin(swimPhase+i*Math.PI-.65))*.20*effort:surfing?-.6:jumping?-.65:-Math.max(0,-step)*.55*motion;
@@ -186,6 +188,7 @@ export function createExplorerModel(appearance = 'boy') {
         elbow.rotation.z=diving?(i===0?1:-1)*.5:0;
         arm.rotation.y=diving?(i===0?-1:1)*(.08+breath*.05*(1-diveMotion)):fishing?(i?0.45:-0.45):0;
       });
+      if(riding)arms.forEach(({arm,elbow})=>{arm.rotation.x=1.27;elbow.rotation.x=.51;});
       head.rotation.x=diving?1.02+breath*.015:0;
       head.rotation.y=diving?breath*.018:reduceMotion||moving||fishing||jumping?0:Math.sin(time*.45)*.045;
       visual.position.y=diving?.05+breath*.006:surfing?-0.12:reduceMotion||jumping?0:Math.sin(time*2)*0.006*(1-motion);

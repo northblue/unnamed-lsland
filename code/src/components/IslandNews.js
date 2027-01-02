@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { newsFor, readNewsIds } from '../game/islandNews';
 import './islandNews.css';
 
-export function useIslandNews(isDemo) {
+export function useIslandNews(isDemo, offline = false) {
   const storageKey = 'unnamed-island-news:' + (isDemo ? 'demo' : 'member');
-  const items = newsFor(isDemo);
+  const items = newsFor(isDemo).filter(item => !offline || item.action !== 'lagoon');
   const [seen, setSeen] = useState(null);
   useEffect(() => {
     const update = value => setSeen(readNewsIds(newsFor(isDemo), value));

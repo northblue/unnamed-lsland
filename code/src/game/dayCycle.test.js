@@ -26,6 +26,19 @@ test('accelerated clock advances one hour per real minute at 24 minutes per day'
   assert.throws(() => clock.setDayLength(0, 12));
 });
 
+test('returning from a midnight show restores the previous preview or running clock', () => {
+  for (const preview of [null, 0, 18]) {
+    const clock = createDayClock(10);
+    clock.setDayLength(24, 10);
+    clock.setPreview(preview);
+    const beforeShow = clock.previewHour;
+    clock.setPreview(0);
+    assert.equal(clock.update(60, 15).hour, 0);
+    clock.setPreview(beforeShow);
+    assert.equal(clock.update(0, 15).hour, preview ?? 11);
+  }
+});
+
 test('sun and stars alternate with smooth dawn, dusk, and midnight boundaries', () => {
   assert.equal(dayCycleAt(12).daylight, 1);
   assert.equal(dayCycleAt(12).stars, 0);

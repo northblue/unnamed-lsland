@@ -3,11 +3,13 @@ import { checkIslandRequest, requestOrigin, publicHttpsRedirect } from './lib/re
 import { checkLocalRequest } from './lib/localRequest';
 import { sessionStatus } from './lib/sharedAuth';
 import {authMode,accountLogin,accountCookiePrefix} from './lib/authMode';
+import { PERSONAL_LAGOON } from './lib/islandViews';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 
 export function proxy(request) {
   const path = request.nextUrl.pathname;
+  const lagoon = path === '/' && request.nextUrl.searchParams.get('view') === 'lagoon';
   if (!checkIslandRequest(request)) return NextResponse.json({ error: 'localOnly' }, { status: 403, headers });
   const https = publicHttpsRedirect(request);
   if (https) return NextResponse.redirect(https, 308);
@@ -17,7 +19,7 @@ export function proxy(request) {
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
-  const publicDemo = ['/demo', '/water-preview', '/water-preview/icon.svg'].includes(path) ||
+  const publicDemo = ['/demo', '/demo/lagoon', '/water-preview', '/water-preview/icon.svg'].includes(path) ||
     path.startsWith('/models/') || path.startsWith('/textures/');
   if (publicDemo) {
     const response=NextResponse.next();response.headers.set('Cache-Control','public, max-age=300');return response;
@@ -31,6 +33,7 @@ export function proxy(request) {
     if (privatePage && !cookiePresent) {
       const url = new URL('/login', requestOrigin(request));
       if (path !== '/') url.searchParams.set('next', path);
+      if (lagoon) url.searchParams.set('next', PERSONAL_LAGOON);
       return NextResponse.redirect(url);
     }
     const response=NextResponse.next();response.headers.set('Cache-Control','private, no-store');return response;
@@ -46,6 +49,7 @@ export function proxy(request) {
     if (auth.status === 503 || path.startsWith('/api/')) return NextResponse.json({ error: auth.error }, { status: auth.status, headers });
     const url = new URL('/login', requestOrigin(request));
     if (path === '/fish-preview') url.searchParams.set('next', '/fish-preview');
+    if (lagoon) url.searchParams.set('next', PERSONAL_LAGOON);
     return NextResponse.redirect(url);
   }
   const response = NextResponse.next(); response.headers.set('Cache-Control', 'private, no-store');

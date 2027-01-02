@@ -9,6 +9,8 @@ import { ExplorerPicker } from './ExplorerPicker';
 import TouchControls from './TouchControls';
 import AuthControls from './AuthControls';
 import { useIslandStorage } from './useIslandStorage';
+import { TravelPanel } from './Archipelago';
+import { islandEntry } from '../lib/islandViews';
 import { createIslandState } from '../game/islandState';
 import { messages } from '../game/messages';
 import { formatIslandTime } from '../game/dayCycle';
@@ -16,14 +18,34 @@ import { POND } from '../game/world';
 import { pondTotal } from '../game/pond';
 import { FISH_KINDS, emptyCatch } from '../game/fishing';
 
+const AURORA_KEY = 'unnamed-island-aurora';
+const FOCUS_KEY = 'unnamed-island-focus-mode';
+
 export default function IslandGame({ isDemo = false }) {
   const container = useRef(null);
   const gameRef = useRef(null);
+  const pins = useRef([]);
+  const [trip, setTrip] = useState({ mode: 'loading', home: 0 });
+  const home = trip.mode === 'walk' && trip.home === 0;
   const storage = useIslandStorage();
   const [chatOpen,setChatOpen]=useState(false);
-  const parrotActivity=useCallback(activity=>gameRef.current?.setParrotActivity(activity),[]);
-  const openParrot=useCallback(()=>{setChatOpen(true);gameRef.current?.cameraCommand('parrot');},[]);
-  const closeParrot=useCallback(()=>{setChatOpen(false);container.current?.focus();},[]);
+  const chatting = useRef(false);
+  const parrotActivity = useCallback(activity => {
+    gameRef.current?.setParrotActivity(chatting.current && activity === 'idle' ? 'listening' : activity);
+  }, []);
+  const openParrot = useCallback(() => {
+    setChatOpen(true);
+    chatting.current = true;
+    gameRef.current?.setParrotActivity('listening');
+    gameRef.current?.cameraCommand('parrot-chat');
+  }, []);
+  const closeParrot = useCallback(() => {
+    setChatOpen(false);
+    chatting.current = false;
+    gameRef.current?.setParrotActivity('idle');
+    gameRef.current?.cameraCommand('parrot-chat-end');
+    container.current?.focus();
+  }, []);
   const [offline, setOffline] = useState(false);
   const [manager, setManager] = useState(null);
   const [openingManager, setOpeningManager] = useState(false);
@@ -33,50 +55,50 @@ export default function IslandGame({ isDemo = false }) {
   const [buildOpen, setBuildOpen] = useState(true);
   const [cameraOpen, setCameraOpen] = useState(true);
   const [timeOpen, setTimeOpen] = useState(true);
+  const [aurora, setAurora] = useState(true);
   const [fishingOpen, setFishingOpen] = useState(true);
   const [ambientEnabled, setAmbientEnabled] = useState(false);
   const [ambientBusy, setAmbientBusy] = useState(false);
   const [ambientError, setAmbientError] = useState(false);
-  const [desktopFocus, setDesktopFocus] = useState(false);
   const [compact, setCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [preview, setPreview] = useState(null);
   const [appearance, setAppearance] = useState('boy');
   const [portraits, setPortraits] = useState(null);
   const preferenceKey = useRef(null);
-  const touch = compact && !preview;
-  const focusMode = touch ? !menuOpen : desktopFocus;
-
-  useEffect(() => {
-    let preferred;
-    try { preferred = localStorage.getItem('unnamed-island-focus-mode'); } catch { /* Optional preference. */ }
-    setDesktopFocus(preferred === 'true');
-  }, []);
+  const worldKey = useRef(null);
+  const touch = !preview;
+  const personal = !isDemo && !offline;
+  const desktopTools = personal && !compact;
+  const menuOverlay = menuOpen && !desktopTools;
+  const focusMode = !menuOpen || (desktopTools && chatOpen);
 
   function toggleFocusMode() {
-    if (touch) {
-      setMenuOpen(!menuOpen);
-      if (menuOpen) container.current?.focus({ preventScroll: true });
-      return;
+    setMenuOpen(!menuOpen);
+    if (desktopTools) {
+      // The original desktop preference is true when the tools are hidden.
+      try { localStorage.setItem(FOCUS_KEY, String(!focusMode)); } catch { /* Session only. */ }
     }
-    const next = !focusMode;
-    setDesktopFocus(next);
-    try { localStorage.setItem('unnamed-island-focus-mode', String(next)); } catch { /* Optional preference. */ }
+    if (menuOpen) container.current?.focus({ preventScroll: true });
   }
 
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 700px), (max-height: 500px) and (max-width: 1024px), (pointer: coarse)');
+    const query = window.matchMedia('(max-width: 980px), (max-height: 500px) and (max-width: 1024px), (pointer: coarse)');
     function adaptPanels() {
       setCompact(query.matches);
-      setMenuOpen(false);
+      let showTools = false;
+      if (personal && !query.matches) {
+        try { showTools = localStorage.getItem(FOCUS_KEY) === 'false'; } catch { /* Start with the island in focus. */ }
+      }
+      setMenuOpen(showTools);
       setBuildOpen(!query.matches); setCameraOpen(!query.matches); setTimeOpen(!query.matches); setFishingOpen(!query.matches);
     }
     adaptPanels();
     query.addEventListener('change', adaptPanels);
     return () => query.removeEventListener('change', adaptPanels);
-  }, []);
+  }, [personal]);
   const text = messages[language];
-  useEffect(() => { gameRef.current?.setInputBlocked(chatOpen || menuOpen || !!portraits); }, [chatOpen, menuOpen, portraits, status]);
+  useEffect(() => { gameRef.current?.setInputBlocked(chatOpen || menuOverlay || !!portraits); }, [chatOpen, menuOverlay, portraits, status]);
   useEffect(() => {
     if (status === 'ready') gameRef.current?.setTouchControls(touch);
   }, [touch, status]);
@@ -101,7 +123,8 @@ export default function IslandGame({ isDemo = false }) {
   useEffect(() => {
     try {
       if (localStorage.getItem('unnamed-island-language') === 'en') setLanguage('en');
-    } catch { /* Language switching still works when storage is unavailable. */ }
+      setAurora(localStorage.getItem(AURORA_KEY) !== 'false');
+    } catch { /* Preferences still work for this page. */ }
   }, []);
 
   useEffect(() => {
@@ -116,6 +139,12 @@ export default function IslandGame({ isDemo = false }) {
   }
 
   useEffect(() => { gameRef.current?.setLanguage(language); }, [language,status]);
+  useEffect(() => { gameRef.current?.setAurora(aurora); }, [aurora, status]);
+
+  function toggleAurora() {
+    setAurora(!aurora);
+    try { localStorage.setItem(AURORA_KEY, String(!aurora)); } catch { /* Session only. */ }
+  }
 
   useEffect(() => {
     let disposed = false;
@@ -132,27 +161,34 @@ export default function IslandGame({ isDemo = false }) {
       try {
         await initIslandPhysics();
         if (disposed) return;
-        game = createGame(container.current, setHud, state, (snapshot) => {
-          if (!isDemo && !offline) storage.save(snapshot).catch(() => {});
-        }, { onParrotClick: openParrot });
-        gameRef.current = game;
+        const entry = islandEntry(isDemo, new URLSearchParams(window.location.search));
         const scope = isDemo ? 'demo' : offline ? 'offline' : 'member:' + (storage.getAccountId() ?? 'shared');
         preferenceKey.current = 'unnamed-island-explorer:' + scope;
+        worldKey.current = isDemo || offline ? null : 'unnamed-island-world:' + scope;
+        let detailed;
+        if (worldKey.current) {
+          try {
+            const trees = localStorage.getItem(worldKey.current + ':trees');
+            if (trees === 'true' || trees === 'false') detailed = trees === 'true';
+          } catch { /* The server save works without browser preferences. */ }
+        }
+        game = createGame(container.current, setHud, state, (snapshot) => {
+          if (!isDemo && !offline) storage.save(snapshot).catch(() => {});
+        }, {
+          onParrotClick: openParrot, detailed,
+          archipelago: { pins: pins.current, onChange: setTrip, start: entry.start, demoLighting: isDemo || offline },
+        });
+        gameRef.current = game;
         let selected = 'boy';
         try {
           if (localStorage.getItem(preferenceKey.current) === 'girl') selected = 'girl';
         } catch { /* Allow a session-only choice. */ }
         game.setAppearance(selected);
         setAppearance(selected);
-        const query = new URLSearchParams(window.location.search);
-        if (isDemo && (query.get('fireworks') === '1' || query.get('christmas') === '1')) {
-          watchFestivities(query.get('fireworks') === '1' ? 'fireworks' : 'christmas');
-        } else if (isDemo && query.get('trees') === '1') {
-          setPreview('grove');
-          setDesktopFocus(true);
-          game.setTimePreview(12);
-          game.cameraCommand('grove');
-          game.setDetailedVegetation(true);
+        if (entry.preview) {
+          setPreview(entry.preview);
+          game.setTimePreview(entry.preview === 'grove' ? 12 : 21);
+          game.cameraCommand(entry.preview);
         }
         setAmbientEnabled(false);
         setStatus('ready');
@@ -175,6 +211,12 @@ export default function IslandGame({ isDemo = false }) {
     try { setPortraits(gameRef.current.getPortraits()); }
     catch { setPortraits({}); } // Text choices still work if WebGL readback is unavailable.
   }
+  function toggleTrees() {
+    gameRef.current?.setDetailedVegetation(!detailedTrees);
+    if (worldKey.current) {
+      try { localStorage.setItem(worldKey.current + ':trees', String(!detailedTrees)); } catch { /* Optional. */ }
+    }
+  }
   function applyExplorer(id) {
     gameRef.current?.setAppearance(id);
     setAppearance(id);
@@ -184,17 +226,14 @@ export default function IslandGame({ isDemo = false }) {
     container.current?.focus({preventScroll:true});
   }
 
-  function watchFestivities(view) {
-    setPreview(view);
+  function watchFireworks() {
     setMenuOpen(false);
-    setDesktopFocus(true);
-    gameRef.current?.setTimePreview(view === 'fireworks' ? 0 : 21);
-    gameRef.current?.cameraCommand(view);
+    gameRef.current?.lagoon?.act('fireworks');
   }
 
   function leavePreview() {
     setPreview(null);
-    setDesktopFocus(false);
+    setMenuOpen(false);
     gameRef.current?.setTimePreview(null);
     gameRef.current?.cameraCommand('reset');
   }
@@ -230,7 +269,7 @@ export default function IslandGame({ isDemo = false }) {
     if (touch) setMenuOpen(false);
   }
   function selectView(view) {
-    if (view === 'fireworks') return watchFestivities(view);
+    if (view === 'fireworks') return watchFireworks();
     fromMenu(() => gameRef.current?.cameraCommand(view));
   }
   const demoNotice = isDemo && <section className="demo-notice" aria-label={text.demo.title}>
@@ -240,26 +279,36 @@ export default function IslandGame({ isDemo = false }) {
   </section>;
   const recover = status === 'ready' && <button className="recover-player" type="button" title={text.recoverHelp}
     disabled={!!manager || openingManager} onClick={() => fromMenu(() => gameRef.current?.recoverPlayer())}>{text.recoverPlayer}</button>;
-  const playing = status === 'ready' && !chatOpen && !manager && !openingManager && !portraits;
-  const news = useIslandNews(isDemo);
+  const playing = home && status === 'ready' && !chatOpen && !manager && !openingManager && !portraits;
+  const news = useIslandNews(isDemo, offline);
   const showNews = news.unread.length > 0 && playing && !preview && !menuOpen && !hud.surfing?.active && !hud.diving?.active
     && !hud.buildingMode && !fishingActive && !hud.basketball?.held;
 
   function openNews(item) {
     news.markRead(item);
-    if (item.action === 'fireworks') watchFestivities('fireworks');
+    if (item.action === 'lagoon') fromMenu(() => gameRef.current?.lagoon?.act('map'));
+    if (item.action === 'fireworks') watchFireworks();
     if (item.action === 'parrot') fromMenu(openParrot);
     if (item.action === 'explorer') chooseExplorer();
   }
   const ticker = showNews && <NewsTicker items={news.unread} text={text.news}
     open={openNews} dismiss={() => news.markRead()} />;
 
-  return <main className="game-shell" data-touch={touch} data-night={hud.time?.night ? 'true' : 'false'} data-focus={focusMode ? 'true' : 'false'} data-demo={isDemo ? 'true' : 'false'}>
+  const navigating = !home && status !== 'loadError';
+  return <main className="game-shell" data-mode={trip.mode} data-away={navigating} data-touch={touch} data-night={hud.time?.night ? 'true' : 'false'} data-focus={focusMode ? 'true' : 'false'} data-demo={isDemo ? 'true' : 'false'}
+    data-side-tools={desktopTools && !focusMode}>
     <div className="scene" ref={container} aria-label={text.scene} tabIndex={0} />
+    {status !== 'loadError' && <TravelPanel game={gameRef} pins={pins} language={language} changeLanguage={changeLanguage}
+      auroraEnabled={aurora} toggleAurora={toggleAurora}
+      hud={status === 'renderError' ? {mode:'failed'} : trip} t={text.lagoon} name={displayName} main={home}
+      isDemo={isDemo || offline} compact={compact} available={playing && !preview && !menuOverlay && !hud.diving?.active &&
+        !hud.surfing?.active && !hud.buildingMode && !fishingActive && !hud.basketball?.held} />}
     {!touch && ticker}
-    {touch && playing && focusMode && hud.fishing && <TouchControls gameRef={gameRef} hud={hud} text={text}
+    {touch && playing && !menuOverlay && hud.fishing && <TouchControls gameRef={gameRef} hud={hud} text={text}
+      homeName={personal ? displayName : null}
+      exploreHint={!compact ? text.lagoon.mainKeys : undefined}
       isDemo={isDemo} ticker={ticker} fishingPrompt={fishingPrompt} canAffordHut={canAffordHut} fishTotal={fishTotal} />}
-    {touch && menuOpen && <div className="touch-shade" onClick={toggleFocusMode} />}
+    {touch && menuOverlay && <div className="touch-shade" onClick={toggleFocusMode} />}
     {(!touch || playing) && <button className="focus-toggle" type="button" aria-pressed={touch ? undefined : focusMode}
       aria-expanded={touch ? menuOpen : undefined} aria-controls="island-tools" onClick={toggleFocusMode}>
       <span aria-hidden="true">{focusMode ? '☰' : touch ? '×' : '◉'}</span>
@@ -269,12 +318,8 @@ export default function IslandGame({ isDemo = false }) {
       {status === 'loading' || status === 'renderError' ? text.status[status] : offline ? text.offlineNote : text.display.saveWarning}
     </p>}
     {!touch && demoNotice}
-    {preview === 'fireworks' && focusMode && <section className="christmas-preview" aria-label={text.landmarks.fireworks}>
-      <button type="button" onClick={() => watchFestivities('christmas')}>{text.landmarks.christmas}</button>
-      <button type="button" onClick={leavePreview}>{text.vegetation.island}</button>
-    </section>}
     {preview === 'christmas' && focusMode && <section className="christmas-preview" aria-label={text.landmarks.christmas}>
-      <button type="button" onClick={() => watchFestivities('fireworks')}>{text.landmarks.fireworks}</button>
+      <button type="button" onClick={watchFireworks}>{text.lagoon.fireworks}</button>
       <button type="button" onClick={() => gameRef.current?.setTimePreview(hud.time?.night ? 12 : 21)}>
         {hud.time?.night ? text.christmas.day : text.christmas.night}
       </button>
@@ -319,6 +364,8 @@ export default function IslandGame({ isDemo = false }) {
       </div>
       <button className="time-live" type="button" aria-pressed={!hud.time.preview}
         onClick={() => gameRef.current?.setTimePreview(null)}>{text.time.resume}</button>
+      <button className="time-live" type="button" aria-pressed={aurora} aria-label={text.lagoon.aurora}
+        onClick={toggleAurora}>{aurora ? text.lagoon.hideAurora : text.lagoon.showAurora}</button>
     </details>}
     <div className="right-panel">
     {status === 'ready' && <button className="explorer-entry" type="button" onClick={chooseExplorer}>
@@ -355,8 +402,7 @@ export default function IslandGame({ isDemo = false }) {
       <button type="button" disabled={status!=='ready' || !supplies.nearby || fishingActive || hud.buildingMode}
         onClick={()=>gameRef.current?.collectSupplies()}>{touch ? text.touch.salvage : text.supplies.collect}</button>
       <p role="status">{supplies.notice ? text.supplies.found.replace('{wood}',supplies.notice.wood).replace('{stone}',supplies.notice.stone) : supplies.nearby ? text.supplies.prompt.replace('{kind}',text.supplies[supplies.nearby]) : text.supplies.waiting}</p>
-      <button type="button" disabled={status !== 'ready' || loadingTrees} aria-pressed={detailedTrees}
-        onClick={() => gameRef.current?.setDetailedVegetation(!detailedTrees)}>
+      <button type="button" disabled={status !== 'ready' || loadingTrees} aria-pressed={detailedTrees} onClick={toggleTrees}>
         {loadingTrees ? text.vegetation.loading : detailedTrees ? text.vegetation.on : text.vegetation.off}
       </button>
       {hud.vegetation === 'error' && <p role="alert">{text.vegetation.failed}</p>}
@@ -421,7 +467,7 @@ export default function IslandGame({ isDemo = false }) {
         <button type="button" disabled={status !== 'ready'} onClick={() => selectView('surf')}>{text.surfing.station}</button>
         <button type="button" disabled={status !== 'ready'} onClick={() => selectView('dive')}>{text.diving.station}</button>
         <button type="button" disabled={status !== 'ready' || hud.surfing?.active || hud.diving?.active}
-          onClick={() => selectView('fireworks')}>{text.landmarks.fireworks}</button>
+          onClick={() => selectView('fireworks')}>{text.lagoon.fireworks}</button>
         {['christmas', 'lighthouse', 'court', 'garden', 'parrot'].map(place => <button type="button" key={place} disabled={status !== 'ready'} onClick={() => selectView(place)}>{text.landmarks[place]}</button>)}
       </div>
       <div className="camera-buttons">

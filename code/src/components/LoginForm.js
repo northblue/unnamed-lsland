@@ -3,11 +3,10 @@
 import { useEffect, useState } from 'react';
 import EmailLogin from './EmailLogin';
 import { messages } from '../game/messages';
+import { loginDestination as safeDestination } from '../lib/islandViews';
 
 function loginDestination(mode) {
-  const next = new URLSearchParams(window.location.search).get('next');
-  if (mode === 'accounts' && next === '/members') return '/members';
-  return next === '/fish-preview' ? '/fish-preview' : '/';
+  return safeDestination(mode, new URLSearchParams(window.location.search).get('next'));
 }
 
 export default function LoginForm() {

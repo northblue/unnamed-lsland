@@ -77,6 +77,18 @@
   line-height: 1.4;
 }
 .touch-summary > small { color: #ffedbb; font-size: 11px; padding: 5px 10px; }
+.touch-summary > .touch-home-name {
+  max-width: min(196px, calc(100vw - var(--left) - var(--right) - 148px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fffdf1;
+}
+@media (min-height: 551px), (max-width: 509px) {
+  .game-shell[data-touch="true"][data-demo="false"] .touch-home-name + .news-ticker { margin-top: 16px; }
+}
 .touch-view { position: absolute; top: 0; right: 88px; }
 .game-shell[data-touch="true"] .focus-toggle { top: var(--top); right: var(--right); bottom: auto; min-width: 80px; }
 .game-shell[data-touch="true"] .parrot-chat-toggle { top: calc(var(--top) + 52px); bottom: auto; right: var(--right); font-size: 13px; }
@@ -130,6 +142,13 @@
 .touch-actions button { min-height: 52px; flex-direction: column; gap: 3px; padding: 5px; font-size: 13px; }
 .touch-actions button:has(svg) { min-height: 66px; border-radius: 28px; }
 .touch-actions [data-tone="context"], .touch-actions button:only-child { grid-column: 1 / -1; min-height: 45px; }
+/* At the shared bridge and dive point, keep boarding above the three other
+   actions so the hint always clears the controls, even on narrow screens. */
+.touch-actions:has([data-tone="context"] + [data-tone="context"]) {
+  grid-template-columns: repeat(3, clamp(50px, 16vw, 56px));
+  gap: 6px;
+}
+.touch-actions [data-tone="context"] + [data-tone="context"] { grid-column: auto; }
 .touch-actions[data-building="true"] { display: flex; left: 0; justify-content: center; }
 .touch-actions[data-building="true"] button { padding: 6px 10px; max-width: 130px; }
 .game-shell[data-touch="true"] .focus-save-status {
@@ -141,6 +160,23 @@
   max-height: calc(100dvh - var(--top) - var(--bottom));
 }
 .game-shell[data-touch="true"] .parrot-chat textarea { font-size: 16px; }
+/* Leave the top third for the bird in the main island's portrait chat view. */
+@media (max-width: 660px) and (orientation: portrait), (max-width: 500px) {
+  .game-shell[data-mode] .parrot-chat {
+    top: 34%; max-height: calc(66% - var(--bottom, 22px));
+    left: 50%; transform: translateX(-50%);
+  }
+}
+@media (min-width: 501px) and (max-width: 660px) and (orientation: landscape) {
+  .game-shell[data-mode] .parrot-chat { width: 59%; }
+}
+@media (max-height: 700px) {
+  .game-shell[data-mode] .parrot-chat { padding: 10px; }
+  .game-shell[data-mode] .parrot-chat-log { min-height: 72px; }
+  .game-shell[data-mode] .parrot-chat header {
+    position: sticky; top: -10px; z-index: 1; background: #fffdf1;
+  }
+}
 .game-shell[data-touch="true"] .database-error { max-height: 88%; overflow: auto; top: 50%; }
 
 /* Use one scroll area for all the tools in both orientations. */
@@ -161,6 +197,18 @@
   padding: 10px;
   background: #e5ecde;
   box-shadow: var(--lift);
+}
+/* On personal desktops the tools share the screen with the playable island. */
+.game-shell[data-side-tools="true"] { --tools-width: clamp(300px, 28vw, 370px); }
+.game-shell[data-touch="true"][data-side-tools="true"] .island-tools {
+  width: var(--tools-width);
+  top: calc(var(--top) + 60px);
+  max-height: calc(100% - var(--top) - 60px - var(--bottom));
+}
+.game-shell[data-side-tools="true"] .touch-actions { right: calc(var(--tools-width) + 12px); }
+.game-shell[data-side-tools="true"] .touch-controls .touch-hint {
+  left: calc((100% - var(--tools-width) - 12px) / 2);
+  max-width: calc(100% - var(--tools-width) - 334px);
 }
 .game-shell[data-touch="true"] .island-tools :is(.right-panel, .coastal-activities) { display: contents; }
 .game-shell[data-touch="true"] .island-tools :is(.language-switch, .time-card, .inventory, .storage-card, .build-card, .camera-panel, .fishing-card, .demo-notice, .recover-player) {

@@ -13,7 +13,8 @@ export function movement(keys, stick) {
 }
 
 // The label and the action taken on the next frame must share the same priority.
-export function nearbyAction({ diving, surfing, basketball, supplies, target }) {
+export function nearbyAction({ diving, surfing, basketball, supplies, target, bridge }) {
+  if (bridge && !diving?.active && !surfing?.active) return 'bridge';
   if (diving?.active || diving?.nearby) return 'dive';
   if (surfing?.active || surfing?.nearby) return 'surf';
   if (basketball?.held) return 'drop';

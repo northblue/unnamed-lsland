@@ -13,12 +13,12 @@ export const REEF_PATCHES = Array.from({length: 36}, (_, i) => {
   return {x, z, y: seabedHeight(x, z), angle, index: i};
 }).filter(p => SEA_ROCKS.every(r => Math.hypot(p.x-r.x,p.z-r.z) > r.radius+1.5));
 
-export function createReefView(parent) {
+export function createReefView(parent, floorHeight = seabedHeight) {
   const root=new THREE.Group();root.name='coral-and-seagrass';parent.add(root);
   const geometries=[],materials=[],meshes=[],matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
   const palette=['#eb9a84','#c494d9','#d9b76f'],bumpMap=createCoralBumpMap();
   function place(mesh,index,x,z,size,yaw,stretch=1) {
-    position.set(x,seabedHeight(x,z)-.015,z);scale.set(size,size*stretch,size);rotation.setFromAxisAngle(axis,yaw);
+    position.set(x,floorHeight(x,z)-.015,z);scale.set(size,size*stretch,size);rotation.setFromAxisAngle(axis,yaw);
     matrix.compose(position,rotation,scale);mesh.setMatrixAt(index,matrix);
   }
   for(let kind=0;kind<3;kind++) {

@@ -11,7 +11,7 @@ test('macaw has layered feather surfaces, hooked beak, facial eyes and eight gri
  bird.root.traverse(o=>{if(!o.isMesh)return;geometries.add(o.geometry);materials.add(o.material);});
  for(const g of geometries){vertices+=g.attributes.position.count;for(const n of g.attributes.position.array)assert.ok(Number.isFinite(n));for(const n of g.attributes.normal.array)assert.ok(Number.isFinite(n));}
  assert.ok(vertices>20000);assert.ok(bird.root.getObjectByName('hooked-upper-beak'));assert.ok(bird.root.getObjectByName('seven-long-tail-feathers'));assert.ok(bird.root.getObjectByName('macaw-left-eye'));assert.ok(bird.root.getObjectByName('macaw-right-eye'));
- assert.equal(bird.root.getObjectByName('macaw-gripping-feet').children.length,42);
+ assert.equal(bird.root.getObjectByName('macaw-gripping-feet').userData.toeCount,8);
  const box=new THREE.Box3().setFromObject(bird.root);assert.ok(box.max.y<.9&&box.min.y>-.6);assert.ok(box.max.y-box.min.y>1);
  let released=0;for(const g of geometries)g.addEventListener('dispose',()=>released++);bird.dispose();assert.equal(released,geometries.size);
 });
@@ -39,6 +39,9 @@ test('parrot scene hit testing and conversation activity connect to the displaye
  const target=new THREE.Box3().setFromObject(bird).getCenter(new THREE.Vector3()),origin=target.clone().add(new THREE.Vector3(2,.2,2));
  assert.ok(view.hit(new THREE.Raycaster(origin,target.clone().sub(origin).normalize())));
  assert.equal(view.hit(new THREE.Raycaster(new THREE.Vector3(100,100,100),new THREE.Vector3(0,1,0))),false);
+ const eye = bird.getObjectByName('macaw-left-eye');
+ view.update(1,0,false);assert.ok(eye.scale.y<0.2);
+ view.setActivity('listening');view.update(1,0,false);assert.equal(eye.scale.y,1);
  view.setActivity('speaking');view.update(1,1,false);assert.ok(bird.getObjectByName('macaw-lower-jaw').rotation.x<0);
  view.setActivity('unknown');view.update(1,1,false);assert.equal(bird.getObjectByName('macaw-lower-jaw').rotation.x,0);view.dispose();
 });

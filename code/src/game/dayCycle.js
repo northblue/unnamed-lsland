@@ -48,6 +48,7 @@ export function createDayClock(initialHour = localHour()) {
       preview = null;
       dayMinutes = minutes;
     },
+    get previewHour() { return preview; },
     setPreview(value) { preview = value === null ? null : wrapHour(value); },
     update(dt, realHour) {
       if (dayMinutes !== null) hour = wrapHour(hour + Math.max(0, dt) * 24 / (dayMinutes * 60));

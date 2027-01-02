@@ -8,28 +8,14 @@ import { createReefView } from './reefView.js';
 import { createMarineLife } from './marineLife.js';
 import { shelfPoint, SEA_ROCKS } from './seabed.js';
 import { ISLAND, OCEAN_RADIUS } from './world.js';
+import { mainShelfHeight } from './lagoonWater.js';
 
 const RADIUS = OCEAN_RADIUS;
 const SURFACE_Y = -0.12;
 const BOTTOM_Y = -2.7;
 
-// Visual scenery only. Walkable land and construction boundaries stay in world.js.
-export function createWater(scene, renderer, {
-  sampleWave, segmentsAround = 128, ringsAcross = 24, waveLighting = false,
-  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'),
-} = {}) {
-  const group = new THREE.Group();
-  group.name = 'island-water-diorama';
-  scene.add(group);
-  const materials = new Set();
-  function add(geometry, material, x = 0, y = 0, z = 0) {
-    const object = new THREE.Mesh(geometry, material);
-    object.position.set(x, y, z);
-    group.add(object);
-    materials.add(material);
-    return object;
-  }
-
+// Only the standalone island has a circular wall, a plinth and a reflected surface.
+function createDiorama(group, add, segmentsAround, ringsAcross, waveLighting, reduceMotion, deform) {
   // A small seamless normal texture creates broad, gentle highlights, not geometry waves.
   const size = 256;
   const normalMap = new THREE.DataTexture(waterNormalPixels(size), size, size);
@@ -53,24 +39,8 @@ export function createWater(scene, renderer, {
     sideMaterial, 0, (SURFACE_Y + BOTTOM_Y) / 2);
   wall.userData.skipWaterReflection = true;
 
-  const jelly = createJelly();
-  const splashes = [];
-  const splashView = createSplashes(group, RADIUS);
-  let currentTime = 0;
   const surfaceBase = surface.geometry.attributes.position.array.slice();
   const wallBase = wall.geometry.attributes.position.array.slice();
-  function deform(x, z, time) {
-    const shore = Math.sqrt((x / ISLAND.x) ** 2 + (z / ISLAND.z) ** 2);
-    const envelope = THREE.MathUtils.smoothstep(shore, 1, 1.5);
-    const { x: jx, z: jz } = jelly.state;
-    const radius = Math.hypot(x, z);
-    // The preview swaps only the incident waves. Keep shoreline falloff, splashes
-    // and the height sampled by floating objects in the same coordinate system.
-    const breeze = sampleWave?.(x, z, time) ??
-      (Math.sin(x * 0.7 + z * 0.4 - time * 1.2) * 0.045 + Math.sin(z * 1.2 - time * 1.7) * 0.025);
-    return envelope * (breeze + rippleHeight(x, z, time, splashes) + (x / RADIUS * jx + z / RADIUS * jz) * 0.85 +
-      Math.sin(radius * 1.4 - time * 8) * Math.hypot(jx, jz) * 0.16);
-  }
 
   // A gently descending shelf reveals sand near the shore, deeper turquoise farther out.
   const segments = 160;
@@ -107,55 +77,22 @@ export function createWater(scene, renderer, {
   const shelf = add(shelfGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   shelf.receiveShadow = true;
 
-  // Deterministic underwater stones: decoration, never gatherable obstacles.
-  const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
-  const rockMaterial = new THREE.MeshStandardMaterial({ color: '#a0b8ac', roughness: 0.95, flatShading: true });
-  for (const data of SEA_ROCKS) {
-    const {x,y,z,scale,angle,index:i}=data;
-    const rock = add(rockGeometry,rockMaterial,x,y,z);
-    rock.scale.set(scale*1.4,scale*.65,scale);rock.rotation.set(i*.3,angle,.15);rock.receiveShadow=true;
-  }
-
   // A thin circular plinth makes the water thickness easy to read.
   add(new THREE.CylinderGeometry(RADIUS + 0.08, RADIUS - 0.03, 0.3, 160),
     new THREE.MeshStandardMaterial({ color: '#a9b8ad', roughness: 0.8 }), 0, BOTTOM_Y - 0.15);
   const baseRim = add(new THREE.TorusGeometry(RADIUS, 0.045, 6, 160),
     new THREE.MeshStandardMaterial({ color: '#d5d6be', roughness: 0.65 }), 0, BOTTOM_Y - 0.015);
   baseRim.rotation.x = Math.PI / 2;
-  // Sky replaces the old solid floor; island meshes still receive sun shadows.
 
-  const reef = createReefView(group);
-  const marineLife = createMarineLife(group, RADIUS, { onSplash: (x, z, strength) => splashAt(x, z, strength, false) });
-  let daylight = 1;
-  function splashAt(x, z, strength = 1, disturb = true) {
-    if (!isOpenWater(x, z, RADIUS)) return false;
-    if (splashes.length >= MAX_SPLASHES) splashes.shift();
-    splashes.push({ x, z, time: currentTime, strength });
-    if (disturb && !reduceMotion.matches) jelly.kick(x * 0.7, z * 0.7);
-    return true;
-  }
   return {
-    getFish: () => marineLife.getFish(),
     setSurfaceDetail: reflection.setSurfaceDetail,
-    takeFish: (id) => marineLife.takeFish(id),
-    splashAt,
-    surfaceHeight: (x, z) => SURFACE_Y + (reduceMotion.matches ? 0 : deform(x, z, currentTime)),
-    setDaylight(value) {
-      daylight = value;
-    },
-    splash(raycaster) {
+    hitPoint(raycaster) {
       surface.updateWorldMatrix(true, false);
-      const hit = raycaster.intersectObject(surface, false)[0];
-      return hit ? splashAt(hit.point.x, hit.point.z) : false;
+      return raycaster.intersectObject(surface, false)[0]?.point ?? null;
     },
-    hitPoint(raycaster) { surface.updateWorldMatrix(true, false); return raycaster.intersectObject(surface, false)[0]?.point ?? null; },
-    kick(dx, dz) { if (!reduceMotion.matches) jelly.kick(dx, dz); },
-    update(time, dt) {
-      currentTime = time;
+    update(time, daylight) {
       reflection.update(reduceMotion.matches ? 0 : time, daylight);
-      while (splashes.length && time - splashes[0].time >= RIPPLE_LIFETIME) splashes.shift();
       normalMap.offset.set(time * 0.006, time * 0.003);
-      jelly.update(dt);
       const surfacePositions = surface.geometry.attributes.position;
       for (let i = 0; i < surfacePositions.count; i++) {
         const x = surfaceBase[i * 3];
@@ -174,6 +111,109 @@ export function createWater(scene, renderer, {
       }
       wallPositions.needsUpdate = true;
       wall.geometry.computeVertexNormals();
+    },
+    dispose() {
+      normalMap.dispose();
+      reflection.dispose();
+    },
+  };
+}
+
+// Visual scenery only. Walkable land and construction boundaries stay in world.js.
+export function createWater(scene, renderer, {
+  archipelago = false, sampleWave, segmentsAround = 128, ringsAcross = 24, waveLighting = false,
+  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'),
+} = {}) {
+  const group = new THREE.Group();
+  group.name = archipelago ? 'main-island-marine-life' : 'island-water-diorama';
+  scene.add(group);
+  const materials = new Set();
+  function add(geometry, material, x = 0, y = 0, z = 0) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(x, y, z);
+    group.add(object);
+    materials.add(material);
+    return object;
+  }
+
+  const jelly = createJelly();
+  const splashes = [];
+  const splashView = createSplashes(group, RADIUS);
+  let currentTime = 0;
+  function deform(x, z, time) {
+    const shore = Math.sqrt((x / ISLAND.x) ** 2 + (z / ISLAND.z) ** 2);
+    const envelope = THREE.MathUtils.smoothstep(shore, 1, 1.5);
+    const { x: jx, z: jz } = jelly.state;
+    const radius = Math.hypot(x, z);
+    // The preview swaps only the incident waves. Keep shoreline falloff, splashes
+    // and the height sampled by floating objects in the same coordinate system.
+    const breeze = sampleWave?.(x, z, time) ??
+      (Math.sin(x * 0.7 + z * 0.4 - time * 1.2) * 0.045 + Math.sin(z * 1.2 - time * 1.7) * 0.025);
+    return envelope * (breeze + rippleHeight(x, z, time, splashes) + (x / RADIUS * jx + z / RADIUS * jz) * 0.85 +
+      Math.sin(radius * 1.4 - time * 8) * Math.hypot(jx, jz) * 0.16);
+  }
+
+  const diorama = archipelago ? null : createDiorama(group, add, segmentsAround, ringsAcross, waveLighting, reduceMotion, deform);
+  function surfaceHeight(x, z) {
+    return SURFACE_Y + (reduceMotion.matches ? 0 : deform(x, z, currentTime));
+  }
+  function hitPoint(raycaster) {
+    if (diorama) return diorama.hitPoint(raycaster);
+    // Cast on the shared sea in island coordinates, refined at the sampled wave height.
+    const { ray } = raycaster;
+    if (ray.direction.y >= -1e-6) return null;
+    const point = new THREE.Vector3();
+    let y = SURFACE_Y;
+    for (let i = 0; i < 3; i++) {
+      const distance = (y - ray.origin.y) / ray.direction.y;
+      if (distance < raycaster.near || distance > raycaster.far) return null;
+      ray.at(distance, point);
+      if (Math.hypot(point.x, point.z) > RADIUS) return null;
+      y = surfaceHeight(point.x, point.z);
+    }
+    return point;
+  }
+
+  // Deterministic underwater stones: decoration, never gatherable obstacles.
+  const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
+  const rockMaterial = new THREE.MeshStandardMaterial({ color: '#a0b8ac', roughness: 0.95, flatShading: true });
+  for (const data of SEA_ROCKS) {
+    const {x,y,z,scale,angle,index:i}=data;
+    const height = archipelago ? mainShelfHeight(x, z) + scale * .25 : y;
+    const rock = add(rockGeometry,rockMaterial,x,height,z);
+    rock.scale.set(scale*1.4,scale*.65,scale);rock.rotation.set(i*.3,angle,.15);rock.receiveShadow=true;
+  }
+
+  const reef = createReefView(group, archipelago ? mainShelfHeight : undefined);
+  const marineLife = createMarineLife(group, RADIUS, { onSplash: (x, z, strength) => splashAt(x, z, strength, false) });
+  let daylight = 1;
+  function splashAt(x, z, strength = 1, disturb = true) {
+    if (!isOpenWater(x, z, RADIUS)) return false;
+    if (splashes.length >= MAX_SPLASHES) splashes.shift();
+    splashes.push({ x, z, time: currentTime, strength });
+    if (disturb && !reduceMotion.matches) jelly.kick(x * 0.7, z * 0.7);
+    return true;
+  }
+  return {
+    getFish: () => marineLife.getFish(),
+    setSurfaceDetail: (value) => diorama?.setSurfaceDetail(value),
+    takeFish: (id) => marineLife.takeFish(id),
+    splashAt,
+    surfaceHeight,
+    setDaylight(value) {
+      daylight = value;
+    },
+    splash(raycaster) {
+      const point = hitPoint(raycaster);
+      return point ? splashAt(point.x, point.z) : false;
+    },
+    hitPoint,
+    kick(dx, dz) { if (!reduceMotion.matches) jelly.kick(dx, dz); },
+    update(time, dt) {
+      currentTime = time;
+      while (splashes.length && time - splashes[0].time >= RIPPLE_LIFETIME) splashes.shift();
+      jelly.update(dt);
+      diorama?.update(time, daylight);
       splashView.update(time, splashes, (x, z) => reduceMotion.matches ? 0 : deform(x, z, time), reduceMotion.matches);
       marineLife.update(time, reduceMotion.matches);
       reef.update(time, reduceMotion.matches);
@@ -187,8 +227,7 @@ export function createWater(scene, renderer, {
       group.traverse((object) => { if (object.geometry) geometries.add(object.geometry); });
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
-      normalMap.dispose();
-      reflection.dispose();
+      diorama?.dispose();
     },
   };
 }

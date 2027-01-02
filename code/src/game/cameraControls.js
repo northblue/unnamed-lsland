@@ -45,7 +45,7 @@ export function createCameraControls(camera, canvas) {
     camera.zoom = Math.min(controls.maxZoom, camera.top / (show ? 24 : 17), camera.right / (show ? 29 : 14.5));
     camera.updateProjectionMatrix();
   }
-  function command(action, tree, position) {
+  function command(action, tree, position, bird) {
     festiveView = null;
     if (action === 'player') {
       if (following || !position) return;
@@ -93,8 +93,14 @@ export function createCameraControls(camera, canvas) {
     if (landmark) {
       explorer = null;
       if (!following) controls.maxZoom = 4.8;
-      controls.target.set(landmark.x, terrainHeight(landmark.x, landmark.z) + landmark.lift, landmark.z);
-      camera.position.copy(controls.target).add(new THREE.Vector3(23, 28, 31)); camera.zoom = landmark.zoom;
+      if (action === 'parrot' && bird) {
+        controls.target.copy(bird.position).y += 0.26 * bird.scale.x;
+        offset.set(-19, 28, -34).applyQuaternion(bird.quaternion);
+      } else {
+        controls.target.set(landmark.x, terrainHeight(landmark.x, landmark.z) + landmark.lift, landmark.z);
+        offset.set(23, 28, 31);
+      }
+      camera.position.copy(controls.target).add(offset); camera.zoom = landmark.zoom;
       camera.updateProjectionMatrix(); controls.update(); return;
     }
     if (action === 'in' || action === 'out') {

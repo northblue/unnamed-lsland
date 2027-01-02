@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createCameraControls } from './cameraControls.js';
+import { createParrotView } from './parrotView.js';
 import { BLOOMS, createNewYearFireworks, showCenter } from './newYearFireworks.js';
 import { isLand, OCEAN_RADIUS } from './world.js';
 
@@ -10,6 +11,17 @@ class Canvas extends EventTarget {
   ownerDocument = new EventTarget();
   getRootNode() { return this.ownerDocument; }
 }
+test('single-island parrot view uses the height of the branch over the hillside', (t) => {
+  const camera = new THREE.OrthographicCamera(-50, 50, 37, -37, 0.1, 150);
+  const controls = createCameraControls(camera, new Canvas());
+  const parrot = createParrotView(new THREE.Scene());
+  t.after(() => { controls.dispose(); parrot.dispose(); });
+  controls.command('parrot', null, null, parrot.bird);
+  camera.updateMatrixWorld();
+  const feet = parrot.bird.position.clone().project(camera);
+  const head = parrot.bird.getObjectByName('macaw-head').getWorldPosition(new THREE.Vector3()).project(camera);
+  assert.ok(feet.y < 0 && head.y > 0);
+});
 test('grove close-up resets to the island and respects active follow cameras', () => {
   const camera = new THREE.OrthographicCamera(-50, 50, 37, -37, 0.1, 150);
   camera.position.set(23, 28, 31);

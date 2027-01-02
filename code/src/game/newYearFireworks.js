@@ -105,7 +105,7 @@ export function createNewYearFireworks() {
           }
         }
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-        gl_PointSize = clamp(size * viewport * projectionMatrix[1][1] * .5, 2., 180.);
+        gl_PointSize = clamp(size * viewport * projectionMatrix[1][1] * .5 / max(gl_Position.w, 1.), 2., 180.);
         spark = vec4(tint, glow);
       }`,
     fragmentShader: `

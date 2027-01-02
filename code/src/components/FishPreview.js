@@ -124,8 +124,9 @@ export default function FishPreview() {
     if (viewRef.current) {
       const state=viewRef.current;state.selected=kind;state.modern=true;
       state.controls.minDistance=(kind==='parrot'?2.35:1.4)*state.fit;
-      state.controls.target.y=kind==='parrot'?.32:.2;
-      if(kind==='parrot')state.camera.position.sub(state.controls.target).normalize().multiplyScalar(2.7*state.fit).add(state.controls.target);
+      // Balance the raised crest against the long tail when the viewer opens.
+      state.controls.target.y = kind === 'parrot' ? 0.48 : 0.2;
+      if (kind === 'parrot') state.camera.position.sub(state.controls.target).normalize().multiplyScalar(2.94 * state.fit).add(state.controls.target);
       state.controls.update();
     }
   }
