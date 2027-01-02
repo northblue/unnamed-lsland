@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "e940dae4b76bcb67881ece6d892a3b9f9d843ba1",
+  "codeTree": "9a7c45bc60da557ce24198550d150f15fa7de97d",
+  "workflowRun": "https://github.com/northblue/unnamed-lsland/actions/runs/53285813089",
+  "platform": "linux/amd64",
+  "storageContract": "5dafbc23068c08869205da41061ac18fe0c9056cf548c80e42b04029f174269b",
+  "publicOrigin": "https://unnamed-island.northblue.cc",
+  "nasChannel": "ghcr.io/northblue/unnamed-island:nas-stable",
+  "web": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-e940dae4b76bcb67881ece6d892a3b9f9d843ba1",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:15c9551585680bbfea1fc5865d50e6c2177d3911755539b81c8cb10ee0baa907"
+  },
+  "tools": {
+    "tag": "ghcr.io/northblue/unnamed-island:sha-e940dae4b76bcb67881ece6d892a3b9f9d843ba1-tools",
+    "image": "ghcr.io/northblue/unnamed-island@sha256:3a73f84398a17f59775fa2db33084a30579395765fcdc39f662a3eea42907981"
+  },
+  "nasDeployed": true,
+  "nasFrontendVerification": {
+    "buildId": "3V_bts7NaQDzGLbMn3-V5",
+    "previousBuildId": "ukvZ3cvqgxs14bOtAh5Ms",
+    "buildIdMatchesWebImage": true,
+    "publicAssetsVerified": true,
+    "runningContainerDigestVerified": false,
+    "authenticatedGameplayVerified": false
+  }
+}

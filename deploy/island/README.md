@@ -1,4 +1,4 @@
-> 2027-01-01 NAS 正式版 [v1.0.0](https://github.com/northblue/unnamed-lsland/releases/tag/v1.0.0) 使用邀请制账号。回退请用[该版本的镜像清单](releases/aa53b13.json)和[恢复步骤](../../doc/nas-auto-update.md#v100)。`main` 应用源码推送通过验收后会自动发布，实验在 `experiment/next` 分支进行。
+> 2027-01-02 NAS 已上线[极光三岛 e940dae](releases/e940dae.json)，沿用邀请制账号和一号岛存档。回退到单岛版 [v1.0.0](https://github.com/northblue/unnamed-lsland/releases/tag/v1.0.0) 时请用[旧版镜像清单](releases/aa53b13.json)和[恢复步骤](../../doc/nas-auto-update.md#v100)。`main` 应用源码推送通过验收后会自动发布，实验在 `experiment/next` 分支进行。
 
 > 下方模板及同目录 `release.json` 保留旧版部署和存档迁移验证所需的配置。请勿用这些模板覆盖现有正式站的账号、网络和环境配置。
 
